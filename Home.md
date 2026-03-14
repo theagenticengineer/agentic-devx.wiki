@@ -61,12 +61,12 @@ Projects extend this base with their own tech-specific quality gates, services (
 
 ```
 your-project/
+  .claude/skills/         <- workspace-specific skills (mn:, bk:, etc.)
   .devcontainer/          <- inherited from agentic-devx
+  .githooks/              <- inherited, projects add tech-specific hooks
+  CLAUDE.md               <- extends base constitution with project rules
   README.md               <- onboarding, quickstart, SDLC diagram, credits
   docker-compose.yml      <- YOUR app services (PostgreSQL, Redis, etc.)
-  CLAUDE.md               <- extends base constitution with project rules
-  .claude/skills/         <- workspace-specific skills (mn:, bk:, etc.)
-  .githooks/              <- inherited, projects add tech-specific hooks
 ```
 
 The DevContainer's `devcontainer.json` references the project's `docker-compose.yml` via `dockerComposeFile` array — SDLC tools merge with app services. App infrastructure (databases, caches) is the project's responsibility, not the DevContainer's.
