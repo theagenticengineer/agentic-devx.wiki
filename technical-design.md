@@ -56,6 +56,7 @@ Delivers the complete SDLC scaffold in a single PR via a 15-step, 7-commit chore
 - **Templates** — issue + PR templates
 - **5 skills** — `/adx:draft-issue`, `/adx:submit-issue`, `/adx:start-issue`, `/adx:review-pr`, `/adx:post-merge`
 - **CI** — `scripts/ci-review.sh` + `.github/workflows/ci-review.yml` (Gemini review)
+- **Repo config** — `scripts/configure-repo.sh` (squash-only merge, delete branch on merge, branch protection with required CI checks). Executed before the first PR so the bootstrap PR validates the rules.
 
 ### PE/CE Coach Hook (#2)
 
@@ -83,7 +84,7 @@ Delivers the complete SDLC scaffold in a single PR via a 15-step, 7-commit chore
 
 ## Bootstrap Choreography (#1)
 
-The bootstrap uses a 15-step, 7-commit choreography. Hooks are pure shell scripts with zero dependencies — they go first. The key constraint: **skills must exist before the session restart boundary**, so they're created early but committed later.
+The bootstrap uses an 18-step, 8-commit choreography. Hooks are pure shell scripts with zero dependencies — they go first. The key constraint: **skills must exist before the session restart boundary**, so they're created early but committed later.
 
 ### Reading the table
 
@@ -107,11 +108,14 @@ The bootstrap uses a 15-step, 7-commit choreography. Hooks are pure shell script
 | 9 | **C5** — Commit markdown linting + mdformat (100 char/line) + pre-commit hook | C3 |
 | 10 | **C6** — Commit CLAUDE.md + all 5 skills + issue template + PR template | C5 |
 | 11 | **C7** — Commit CI review pipeline (`scripts/ci-review.sh` + `.github/workflows/ci-review.yml`) | C1 |
-| | **--- SESSION RESTART inside DevContainer (activate skills) ---** | C7 |
-| 12 | `/adx:draft-issue` → `tmp/issues/01-bootstrap-choreography.md` (review draft) | restart |
-| 13 | `/adx:submit-issue 01` → GitHub issue #1 | S12 |
-| 14 | `gt create` + `gt submit` (Graphite stack + submit, never raw git push) | C7 |
-| 15 | `/adx:review-pr` → 3-layer review (`/review`, PAL cross-model, CI script), each posting output + accepted/dismissed reasoning as PR comments | S14 |
+| 12 | **C8** — Commit `scripts/configure-repo.sh` (squash-only merge, delete branch on merge, branch protection with required CI checks) | C1 |
+| | **--- SESSION RESTART inside DevContainer (activate skills) ---** | C8 |
+| 13 | Run `scripts/configure-repo.sh` — configure repo settings | restart |
+| 14 | Negative testing: push to `main` → rejected; failing CI check → blocks merge; only squash merge available | S13 |
+| 15 | `/adx:draft-issue` → `tmp/issues/01-bootstrap-choreography.md` (review draft) | S14 |
+| 16 | `/adx:submit-issue 01` → GitHub issue #1 | S15 |
+| 17 | `gt create` + `gt submit` (Graphite stack + submit, never raw git push) | C8 |
+| 18 | `/adx:review-pr` → 3-layer review (`/review`, PAL cross-model, CI script), each posting output + accepted/dismissed reasoning as PR comments | S17 |
 
 ### Commit Summary
 
@@ -123,6 +127,7 @@ C4: .devcontainer/* (runs mise setup during build)
 C5: .markdownlint.json + .mdformat.toml + .githooks/pre-commit
 C6: CLAUDE.md + 5 skills + issue template + PR template
 C7: scripts/ci-review.sh + .github/workflows/ci-review.yml
+C8: scripts/configure-repo.sh
 ```
 
 ### Key Properties
@@ -134,14 +139,14 @@ C7: scripts/ci-review.sh + .github/workflows/ci-review.yml
 - **Single SDLC commit (C6)**: CLAUDE.md + all 5 skills + templates in one commit — they form a coherent unit covering the full SDLC
 - **Issue workflow split**: `/adx:draft-issue` (synthesis → `tmp/issues/NN.md`) + `/adx:submit-issue` (publish → GitHub)
 - **`/adx:start-issue`** replaces `/adx:worktree` (ties to issue number, clearer intent)
-- **Negative testing**: Steps 2 and 4 include deliberate failure tests to validate hooks
+- **Negative testing**: Steps 2, 4, and 14 include deliberate failure tests to validate hooks and repo settings
 - **5 skills**: `draft-issue`, `submit-issue`, `start-issue`, `review-pr`, `post-merge`
 - `.githooks/commit-msg` validates its own commit (C1)
 - `.githooks/post-checkout` validates its own branch checkout (S2)
 - Markdownlint lints the CLAUDE.md and templates it enables (C5 → C6)
-- `/adx:review-pr` executes the review workflow it defines (S15)
-- CI review script reviews its own PR locally (C7 → S15)
-- Branch protection activates after merge — all subsequent PRs are protected
+- `/adx:review-pr` executes the review workflow it defines (S18)
+- CI review script reviews its own PR locally (C7 → S18)
+- **Repo config self-verified**: `scripts/configure-repo.sh` runs at S13, then S14 validates with negative tests (push to main rejected, failing CI blocks merge, only squash merge available) — the bootstrap PR itself is subject to these rules
 - Graphite manages PR submission (`gt create` + `gt submit`, never raw `git push`)
 
 ---
@@ -155,6 +160,7 @@ C7: scripts/ci-review.sh + .github/workflows/ci-review.yml
 - `devcontainer build` succeeds
 - `claude --version`, `gt --help`, `mise --version`, `gh auth status` pass inside container
 - All enforcement tools self-validate within the bootstrap PR
+- Repo settings verified with negative tests: push to `main` rejected, failing CI blocks merge, only squash merge available
 - `/adx:draft-issue` produces valid issue markdown
 - `/adx:submit-issue` publishes to GitHub
 
