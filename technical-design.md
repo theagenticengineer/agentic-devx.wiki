@@ -105,8 +105,8 @@ The bootstrap uses a 13-step, 6-commit choreography. Hooks are pure shell script
 | 2 | Branch naming | Sonnet 200k | Create post-checkout hook + negative test (invalid name → hook fires → fails → delete branch) + checkout `chore/1-bootstrap-choreography` (valid → passes) | S1 |
 | 3 | Conventional commit | Sonnet 200k | Create commit-msg hook + **C1** — commit (test: invalid msg fails, valid passes). First commit includes `.gitignore` | S2 |
 | 4 | Branch naming | Haiku | **C2** — Commit post-checkout hook | C1 |
-| 5 | Md linting | Sonnet 200k | **C3** — `.mise.toml` (md linting/formatting only) + `.markdownlint.json` + `.mdformat.toml` + pre-commit hook | C2 |
-| 6 | DevContainer | Opus 200k | **C4** — DevContainer (full setup/installation of dev tools + `mise run setup` sets `core.hooksPath`) | C3 |
+| 5 | Md linting | Sonnet 200k | **C3** — `.mise.toml` (**markdown tools only** — `markdownlint-cli2` pinned, no `[tasks.setup]`) + `.markdownlint.json` + `.mdformat.toml` + `.githooks/pre-commit`. Run `mise trust && mise install` after file creation and before the STOP GATE test. | C2 |
+| 6 | DevContainer | Opus 200k | **C4** — DevContainer (full setup/installation of dev tools). Add `[tasks.setup]` to `.mise.toml` here — `postCreateCommand` runs `mise run setup` which sets `core.hooksPath .githooks`. | C3 |
 | | DevContainer | — | **--- OPEN IN DEVCONTAINER (negative test post-checkout proves git hooks work inside the container) ---** | C4 |
 | 7 | SDLC | Opus 1M | **C5** — CLAUDE.md + 6 skills + issue template + PR template (all md autoformatted by pre-commit; negative test commit-msg) | C4 |
 | 8 | CI | Opus 200k | **C6** — `scripts/ci-review.sh` + `.github/workflows/ci-review.yml` + `scripts/configure-repo.sh` + run configure-repo (negative test: push to `main` → rejected) | C1 |
@@ -171,6 +171,14 @@ Test sequence:
 
 #### S5 — Pre-commit markdown linting
 
+**Prerequisites** (MUST run before the test sequence — mise won't exec the linter without this):
+
+```bash
+mise trust && mise install
+```
+
+Verify: `mise exec -- markdownlint-cli2 --version` must print a version string.
+
 Test sequence:
 
 1. Stage a `.md` file containing a line > 100 characters → commit must fail
@@ -224,6 +232,27 @@ Test sequence:
 > cause, fix the implementation, and re-run all ACs for that step before proceeding to the next
 > step. Do not skip or work around failing ACs.
 
+### Commit Scope Constraints
+
+Each commit must contain **only** the files listed in the Commit Summary. Do not include files
+from adjacent commits, even if they already exist on disk.
+
+| Commit | Exact file set |
+|--------|---------------|
+| C1 | `.githooks/commit-msg`, `.gitignore` |
+| C2 | `.githooks/post-checkout` |
+| C3 | `.mise.toml`, `.markdownlint.json`, `.mdformat.toml`, `.githooks/pre-commit` |
+| C4 | `.devcontainer/devcontainer.json` (and any helper scripts) |
+| C5 | `CLAUDE.md`, `.github/ISSUE_TEMPLATE/issue.md`, `.github/pull_request_template.md`, all six `SKILL.md` files |
+| C6 | `scripts/ci-review.sh`, `scripts/configure-repo.sh`, `.github/workflows/ci-review.yml` |
+
+**C3 specifically**: `.mise.toml` contains `[tools]` only. The `[tasks.setup]` block is NOT part
+of C3 — it is added to `.mise.toml` as part of C4 (DevContainer). Mixing them produces a
+misleading commit that couples markdown tooling with DevContainer setup.
+
+**`.gitignore` directory patterns**: Entries `tmp/`, `.wiki`, `.worktrees` must match directories.
+Test with `git status` after creation — none of these paths should appear as untracked.
+
 ### Commit Summary
 
 ```
@@ -238,8 +267,9 @@ C6: scripts/ci-review.sh + .github/workflows/ci-review.yml + scripts/configure-r
 ### Key Properties
 
 - **Hooks first, no dependencies**: Post-checkout and commit-msg hooks are pure shell scripts with zero deps — they go first
-- **No manual `core.hooksPath`**: Set during step 1 as part of init, before any checkout
-- **mise `setup` task**: `.mise.toml` includes a `setup` task for DevContainer build-time use
+- **No manual `core.hooksPath`**: Set during `git init` (S1) before any checkout; also set inside the DevContainer via `mise run setup`
+- **C3 scope is markdown-only**: `.mise.toml` at C3 contains `[tools]` only (`markdownlint-cli2`). The `[tasks.setup]` entry (`git config core.hooksPath .githooks`) is added to `.mise.toml` as part of C4 (DevContainer), not C3. Do not merge these concerns.
+- **mise trust before STOP GATE**: After creating `.mise.toml`, run `mise trust && mise install` on the host before testing the pre-commit hook. Without trust, mise refuses to exec the linter and the hook silently fails with a misleading error.
 - **Markdown tooling before any `.md` files**: Linting installed at C3 so C5 (all markdown) is validated on commit
 - **Single SDLC commit (C5)**: CLAUDE.md + all 6 skills + templates in one commit — they form a coherent unit covering the full SDLC
 - **Issue workflow split**: `/adx:draft-issue` (synthesis → `tmp/issues/NN.md`) + `/adx:submit-issue` (human approval → GitHub)
