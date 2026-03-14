@@ -44,7 +44,7 @@ An issue must never depend on infrastructure that IS its own deliverable. When t
 
 ### Bootstrap (#1)
 
-Delivers the complete SDLC scaffold in a single PR via a 12-step, 6-commit choreography:
+Delivers the complete SDLC scaffold in a single PR via a 13-step, 6-commit choreography:
 
 - **`.githooks/`** — native git hooks (post-checkout, commit-msg, pre-commit). No lefthook, no commitlint. Pure shell scripts with zero dependencies.
 - **Branch naming** — `type/issue-N-desc` validated on checkout via `.githooks/post-checkout`
