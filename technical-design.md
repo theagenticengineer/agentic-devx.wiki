@@ -56,7 +56,12 @@ Delivers the complete SDLC scaffold in a single PR via a 15-step, 7-commit chore
 - **Templates** — issue + PR templates
 - **5 skills** — `/adx:draft-issue`, `/adx:submit-issue`, `/adx:start-issue`, `/adx:review-pr`, `/adx:post-merge`
 - **CI** — `scripts/ci-review.sh` + `.github/workflows/ci-review.yml` (Gemini review)
-- **Repo config** — `scripts/configure-repo.sh` (squash-only merge, delete branch on merge, branch protection with required CI checks). Executed before the first PR so the bootstrap PR validates the rules.
+- **Repo config** — `scripts/configure-repo.sh`. Executed before the first PR so the bootstrap PR validates the rules. Settings:
+  - `allow_squash_merge`: true
+  - `allow_merge_commit`: false
+  - `allow_rebase_merge`: false
+  - `delete_branch_on_merge`: true
+  - Branch protection on `main`: enforce admins, require PRs (0 approvals), require `ci` status check (strict), no force push, no deletions
 
 ### PE/CE Coach Hook (#2)
 
