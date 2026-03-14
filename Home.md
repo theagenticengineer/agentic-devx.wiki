@@ -6,7 +6,7 @@ Tech-stack agnostic Agentic SDLC scaffold. Works for Ruby/Rails, TypeScript, Pyt
 
 ## Key Design Principle
 
-**`mise` is the universal layer.** Not husky (TypeScript-only via package.json), not bundler (Ruby-only). `mise` is tech-stack agnostic:
+**`mise` is the universal layer.** `mise` is tech-stack agnostic:
 
 - **Runtime management:** replaces nvm, rbenv, pyenv — `mise install` pins any runtime via `.mise.toml`
 - **Task runner:** `mise run` unifies npx, rake, make, pytest, jest, vitest, rspec through a universal task API

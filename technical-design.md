@@ -111,7 +111,7 @@ The bootstrap uses a 15-step, 7-commit choreography. Hooks are pure shell script
 | 12 | `/adx:draft-issue` → `tmp/issues/01-bootstrap-choreography.md` (review draft) | restart |
 | 13 | `/adx:submit-issue 01` → GitHub issue #1 | S12 |
 | 14 | `gt create` + `gt submit` (Graphite stack + submit, never raw git push) | C7 |
-| 15 | `/adx:review-pr` → review comments on PR | S14 |
+| 15 | `/adx:review-pr` → 3-layer review (`/review`, PAL cross-model, CI script), each posting output + accepted/dismissed reasoning as PR comments | S14 |
 
 ### Commit Summary
 
