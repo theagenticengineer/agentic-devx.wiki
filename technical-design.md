@@ -101,7 +101,7 @@ The bootstrap uses a 13-step, 6-commit choreography. Hooks are pure shell script
 
 | Step | Area | Model | Title | Depends on |
 |------|------|-------|-------|------------|
-| 1 | Init | Haiku | `git init` + `git remote add origin` + `git config core.hooksPath .githooks` + `.gitignore` + **initial commit** (`chore(#1): init repository`). The initial commit is required: `git checkout -b` does not trigger `post-checkout` on an empty repository (no HEAD exists), so S2's negative test would silently pass without it. | — |
+| 1 | Init | Haiku | `git init` + `git remote add origin` + `git config core.hooksPath .githooks` + `.gitignore` (.wiki, tmp, .worktrees) + **initial commit** (`chore(#1): init repository`). The initial commit is required: `git checkout -b` does not trigger `post-checkout` on an empty repository (no HEAD exists), so S2's negative test would silently pass without it. | — |
 | 2 | Branch naming | Sonnet 200k | Create post-checkout hook + negative test (invalid name → hook fires → fails → delete branch) + checkout `chore/1-bootstrap-choreography` (valid → passes) | S1 |
 | 3 | Conventional commit | Sonnet 200k | Create commit-msg hook + **C1** — commit (test: invalid msg fails, valid passes). First commit includes `.gitignore` | S2 |
 | 4 | Branch naming | Haiku | **C2** — Commit post-checkout hook | C1 |
