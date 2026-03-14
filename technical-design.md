@@ -4,7 +4,7 @@
 
 Provide a complete, tech-stack agnostic development environment that gives any project the full Agentic SDLC from day one. A developer clones the project, opens it in a DevContainer-capable editor, and immediately has: agent tooling, multi-layer code review, prompt/context engineering coaching, metrics tracking, quality gates, and structured workflows.
 
-No project should bootstrap its own SDLC. That infrastructure is extracted here, once, and inherited everywhere.
+This extracts a reusable SDLC bootstrap, defined once and inherited by every project.
 
 ---
 
