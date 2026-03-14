@@ -109,13 +109,12 @@ The bootstrap uses a 17-step, 8-commit choreography. Hooks are pure shell script
 | 5 | **C2** — Commit post-checkout hook | C1 |
 | 6 | **C3** — Commit `.gitignore` + `.mise.toml` (`setup` task sets `core.hooksPath`) | C2 |
 | 7 | **C4** — Commit DevContainer (runs `mise run setup` during build) | C3 |
-| | **--- OPEN IN DEVCONTAINER (verify `core.hooksPath` set) ---** | C4 |
 | 8 | **C5** — Commit markdown linting + mdformat (100 char/line) + pre-commit hook | C3 |
 | 9 | **C6** — Commit CLAUDE.md + all 5 skills + issue template + PR template | C5 |
+| | **--- OPEN IN DEVCONTAINER (verify `core.hooksPath` set + negative test post-checkout and commit-msg hooks inside DevContainer + activate skills) ---** | C6 |
 | 10 | **C7** — Commit CI review pipeline (`scripts/ci-review.sh` + `.github/workflows/ci-review.yml`) | C1 |
 | 11 | **C8** — Commit `scripts/configure-repo.sh` (squash-only merge, delete branch on merge, branch protection with required CI checks) | C1 |
-| | **--- SESSION RESTART (activate skills) ---** | C8 |
-| 12 | Run `scripts/configure-repo.sh` — configure repo settings | restart |
+| 12 | Run `scripts/configure-repo.sh` — configure repo settings | C8 |
 | 13 | Negative testing: push to `main` → rejected; failing CI check → blocks merge; only squash merge available | S12 |
 | 14 | `/adx:draft-issue` → `tmp/issues/01-bootstrap-choreography.md` (review draft) | S13 |
 | 15 | `/adx:submit-issue 01` → GitHub issue #1 | S14 |
@@ -152,6 +151,7 @@ C8: scripts/configure-repo.sh
 - `/adx:review-pr` executes the review workflow it defines (S17)
 - CI review script reviews its own PR locally (C7 → S17)
 - **Repo config self-verified**: `scripts/configure-repo.sh` runs at S12, then S13 validates with negative tests (push to main rejected, failing CI blocks merge, only squash merge available) — the bootstrap PR itself is subject to these rules
+- **Single DevContainer boundary**: one restart after C6 verifies hooks inside the container, activates skills, and continues with CI + repo config
 - Graphite manages PR submission (`gt create` + `gt submit`, never raw `git push`)
 
 ---
