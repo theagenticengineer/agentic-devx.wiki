@@ -122,25 +122,39 @@ Each step with a negative test has a **STOP GATE** — do not proceed until all 
 
 #### S2 — Post-checkout hook
 
-S1's initial commit establishes HEAD, enabling `git checkout -b` to trigger the hook in S2.
+S1's initial commit establishes HEAD, enabling `git worktree add` to trigger the hook in S2.
+
+This project uses **worktrees only** — no direct branch checkouts. All feature branches must be
+created via `git worktree add .worktrees/<path> -b <branch>`. The hook enforces three rules:
+
+1. Non-`main` branches must be created as worktrees, not direct checkouts
+2. Worktrees must live inside `.worktrees/` (relative to repo root)
+3. Branch name must match `^(main|(feat|fix|chore|docs|refactor|test)/[0-9]+-[a-z0-9-]+)$`
+
+The hook self-cleans on failure: removes the invalid worktree and deletes the branch before
+exiting 1.
 
 Test sequence:
 
-1. `git checkout -b bad_branch_name` — must fail
-2. `git branch -D bad_branch_name` — clean up the invalid branch
-3. `git checkout -b chore/1-bootstrap-choreography` — must succeed
+1. `git checkout -b feat/1-test` — must fail (NC-1: direct checkout)
+2. `git branch -D feat/1-test 2>/dev/null || true` — clean up
+3. `git worktree add /tmp/wt-nc2 -b feat/1-test` — must fail (NC-2: outside `.worktrees/`)
+4. `git worktree remove /tmp/wt-nc2 2>/dev/null; git branch -D feat/1-test 2>/dev/null || true` — clean up
+5. `git worktree add .worktrees/wt-nc3 -b bad_branch_name` — must fail (NC-3: invalid branch name)
+6. `git worktree remove .worktrees/wt-nc3 2>/dev/null; git branch -D bad_branch_name 2>/dev/null || true` — clean up
+7. `git worktree add .worktrees/chore-1-bootstrap -b chore/1-bootstrap-choreography` — must succeed
 
 **Negative AC** (ALL required — STOP if any fail):
 
-- [ ] `git checkout -b bad_branch_name` exits with code **1**
-- [ ] stderr contains `"Invalid branch name"`
-- [ ] stderr shows the required pattern: `^(main|(feat|fix|chore|docs|refactor|test)/[0-9]+-[a-z0-9-]+)$`
-- [ ] `git branch -D bad_branch_name` succeeds; branch absent from `git branch`
+- [ ] NC-1: `git checkout -b feat/1-test` exits **1**; stderr contains `"Direct branch checkout is not allowed"`
+- [ ] NC-2: `git worktree add /tmp/wt-nc2 -b feat/1-test` exits **1**; stderr contains `"Worktrees must be created inside .worktrees/"`
+- [ ] NC-3: `git worktree add .worktrees/wt-nc3 -b bad_branch_name` exits **1**; stderr contains `"Invalid branch name"` and the required pattern
 
 **Positive AC**:
 
-- [ ] `git checkout -b chore/1-bootstrap-choreography` exits **0**
-- [ ] Branch listed in `git branch`
+- [ ] `git worktree add .worktrees/chore-1-bootstrap -b chore/1-bootstrap-choreography` exits **0**
+- [ ] Worktree listed in `git worktree list`
+- [ ] Directory `.worktrees/chore-1-bootstrap` exists
 
 > **STOP GATE**: If any AC fails, debug the hook, fix it, re-run all ACs before proceeding.
 
