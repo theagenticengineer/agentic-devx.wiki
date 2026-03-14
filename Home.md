@@ -31,8 +31,10 @@ When you clone this repo and open it in a DevContainer-capable editor (Cursor, V
 9. **5 SDLC skills** (`adx:draft-issue`, `adx:submit-issue`, `adx:start-issue`, `adx:review-pr`, `adx:post-merge`)
 
 **Delivered by subsequent issues:**
+
 10. **PE/CE coaching hook** scoring every prompt (#2)
 11. **Work tracker + journal** recording interactions and capturing insights (#3)
+12. **README** with excellent DX to onboard users: what it does and why it exists, quickstart, didactic SDLC diagram with explanations, hooks and tools available (opt-in), how to extend the DevContainer, credits to the book (#4)
 
 Projects extend this base with their own tech-specific quality gates, services (via `docker-compose.yml`), and workspace skills.
 
@@ -45,10 +47,12 @@ Projects extend this base with their own tech-specific quality gates, services (
 | #1 | Bootstrap | Bare repo |
 | #2 | PE/CE Coach Hook | #1 |
 | #3 | Work Tracker + Journal | #2 |
+| #4 | README | #1 |
 
 **Dependency chain:**
 ```
 #1 (Bootstrap) → #2 (PE/CE Coach) → #3 (Work Tracker + Journal)
+              → #4 (README)
 ```
 
 ---
@@ -58,6 +62,7 @@ Projects extend this base with their own tech-specific quality gates, services (
 ```
 your-project/
   .devcontainer/          <- inherited from agentic-devx
+  README.md               <- onboarding, quickstart, SDLC diagram, credits
   docker-compose.yml      <- YOUR app services (PostgreSQL, Redis, etc.)
   CLAUDE.md               <- extends base constitution with project rules
   .claude/skills/         <- workspace-specific skills (mn:, bk:, etc.)
