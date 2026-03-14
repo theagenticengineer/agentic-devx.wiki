@@ -28,12 +28,11 @@ When you clone this repo and open it in a DevContainer-capable editor (Cursor, V
 6. **Markdown tooling** (markdownlint + mdformat)
 7. **CLAUDE.md base constitution** with enforceable rules
 8. **Issue + PR templates** for structured collaboration
-9. **Branch protection** and repo settings
-10. **4 SDLC skills** (`adx:create-issue`, `adx:worktree`, `adx:review-pr`, `adx:post-merge`)
+9. **5 SDLC skills** (`adx:draft-issue`, `adx:submit-issue`, `adx:start-issue`, `adx:review-pr`, `adx:post-merge`)
 
 **Delivered by subsequent issues:**
-11. **PE/CE coaching hook** scoring every prompt (#2)
-12. **Work tracker + journal** recording interactions and capturing insights (#3)
+10. **PE/CE coaching hook** scoring every prompt (#2)
+11. **Work tracker + journal** recording interactions and capturing insights (#3)
 
 Projects extend this base with their own tech-specific quality gates, services (via `docker-compose.yml`), and workspace skills.
 

@@ -44,19 +44,18 @@ An issue must never depend on infrastructure that IS its own deliverable. When t
 
 ### Bootstrap (#1)
 
-Delivers the complete SDLC scaffold in a single PR via a 19-step choreography:
+Delivers the complete SDLC scaffold in a single PR via a 15-step, 7-commit choreography:
 
-- **DevContainer** — mise, Claude Code, Graphite CLI, gh CLI
-- **CI** — `scripts/ci-review.sh` + `.github/workflows/ci-review.yml` (Gemini review)
-- **Multi-layer review** — Claude self-review (layer 1), PAL cross-model (layer 2), Gemini CI (layer 3)
-- **`.githooks/`** — native git hooks (pre-commit, commit-msg, post-checkout). No lefthook, no commitlint.
+- **`.githooks/`** — native git hooks (post-checkout, commit-msg, pre-commit). No lefthook, no commitlint. Pure shell scripts with zero dependencies.
 - **Branch naming** — `type/issue-N-desc` validated on checkout via `.githooks/post-checkout`
 - **Commit format** — `type(#N): message` validated via `.githooks/commit-msg` (shell script)
-- **markdownlint + mdformat** — markdown quality gates
+- **`.mise.toml`** — `setup` task sets `core.hooksPath`, used by DevContainer build
+- **DevContainer** — mise, Claude Code, Graphite CLI, gh CLI (runs `mise run setup` during build)
+- **markdownlint + mdformat** — markdown quality gates (100 char/line)
 - **CLAUDE.md** — base constitution with enforceable rules
 - **Templates** — issue + PR templates
-- **Repo settings** — squash-only merge, branch protection (activates after merge)
-- **4 skills** — `/adx:create-issue`, `/adx:worktree`, `/adx:review-pr`, `/adx:post-merge`
+- **5 skills** — `/adx:draft-issue`, `/adx:submit-issue`, `/adx:start-issue`, `/adx:review-pr`, `/adx:post-merge`
+- **CI** — `scripts/ci-review.sh` + `.github/workflows/ci-review.yml` (Gemini review)
 
 ### PE/CE Coach Hook (#2)
 
@@ -84,49 +83,66 @@ Delivers the complete SDLC scaffold in a single PR via a 19-step choreography:
 
 ## Bootstrap Choreography (#1)
 
-The bootstrap issue orders its 19 internal steps so each enforcement tool validates itself within the same PR:
+The bootstrap uses a 15-step, 7-commit choreography. Hooks are pure shell scripts with zero dependencies — they go first. The key constraint: **skills must exist before the session restart boundary**, so they're created early but committed later.
 
-```mermaid
-graph TB
-    S1["1. Create .github/ISSUE_TEMPLATE/issue.md"]:::step
-    S2["2. Create /adx:create-issue skill (don't commit yet)"]:::step
-    S3["3. Create README.md using /adx:create-issue skill<br/>(tests the skill against the issue.md template)"]:::step
-    S4["4. Install mise + .githooks/ (pre-commit, commit-msg, post-checkout)<br/>+ git config core.hooksPath .githooks"]:::step
-    S5["5. Create /adx:worktree skill"]:::step
-    S6["6. Use /adx:worktree to create the first worktree<br/>(branch naming hook validates)"]:::step
-    S7["7. Commit non-markdown files<br/>(commit validated by .githooks/commit-msg)"]:::step
-    S8["8. Install markdownlint + mdformat"]:::step
-    S9["9. Commit linted bootstrap markdown files"]:::step
-    S10["10. CLAUDE.md base constitution + commit<br/>(linted by markdownlint)"]:::step
-    S11["11. .github/PULL_REQUEST_TEMPLATE.md + commit<br/>(linted by markdownlint)"]:::step
-    S12["12. GitHub repo settings script + commit"]:::step
-    S13["13. DevContainer scaffold + commit"]:::step
-    S14["14. scripts/ci-review.sh +<br/>.github/workflows/ci-review.yml + commit"]:::step
-    S15["15. /adx:post-merge skill + commit"]:::step
-    S16["16. /adx:review-pr skill + commit<br/>(review workflow coded as a skill)"]:::step
-    S17["17. Push → create PR conforming to PR template<br/>(PR must exist for review comments)"]:::step
-    S18["18. /adx:review-pr executes:<br/>- /review → 2 PR comments (output + accepted/dismissed)<br/>- PAL review → 2 PR comments (output + accepted/dismissed)<br/>- scripts/ci-review.sh locally → 2 PR comments<br/>(CI posts its own once ci-review.yml is operational)"]:::step
-    S19["19. Graphite installed by DevContainer<br/>→ PRs stay stacked till full SDLC validated"]:::step
+### Reading the table
 
-    S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> S7 --> S8 --> S9 --> S10 --> S11 --> S12 --> S13 --> S14 --> S15 --> S16 --> S17 --> S18 --> S19
+- **Step** = execution order (`S` prefix in deps). **Commit** = git commit order (`C` prefix in deps).
+- Steps without a commit are actions (file creation, testing) that produce no commit.
+- `Depends on` uses `S` for step dependency and `C` for commit dependency.
 
-    classDef step fill:#e3f2fd,stroke:#1565c0
+### Choreography
+
+| Step | Title | Depends on |
+|------|-------|------------|
+| 0 | `git init` + `git config core.hooksPath .githooks` + clone wiki into `.wiki/` | — |
+| 1 | Create post-checkout hook | S0 |
+| 2 | Checkout branch `chore/1-bootstrap-choreography` (test: invalid name fails, valid passes) | S1 |
+| 3 | Create commit-msg hook | S2 |
+| 4 | **C1** — Commit commit-msg hook (test: invalid msg fails, valid passes) | S3 |
+| 5 | **C2** — Commit post-checkout hook | C1 |
+| 6 | **C3** — Commit `.gitignore` + `.mise.toml` (`setup` task sets `core.hooksPath`) | C2 |
+| 7 | **C4** — Commit DevContainer (runs `mise run setup` during build) | C3 |
+| 8 | Build DevContainer — verify git hooks installed (`core.hooksPath` set) | C4 |
+| 9 | **C5** — Commit markdown linting + mdformat (100 char/line) + pre-commit hook | C3 |
+| 10 | **C6** — Commit CLAUDE.md + all 5 skills + issue template + PR template | C5 |
+| 11 | **C7** — Commit CI review pipeline (`scripts/ci-review.sh` + `.github/workflows/ci-review.yml`) | C1 |
+| | **--- SESSION RESTART inside DevContainer (activate skills) ---** | C7 |
+| 12 | `/adx:draft-issue` → `tmp/issues/01-bootstrap-choreography.md` (review draft) | restart |
+| 13 | `/adx:submit-issue 01` → GitHub issue #1 | S12 |
+| 14 | `gt create` + `gt submit` (Graphite stack + submit, never raw git push) | C7 |
+| 15 | `/adx:review-pr` → review comments on PR | S14 |
+
+### Commit Summary
+
+```
+C1: .githooks/commit-msg
+C2: .githooks/post-checkout
+C3: .gitignore + .mise.toml (setup task sets core.hooksPath)
+C4: .devcontainer/* (runs mise setup during build)
+C5: .markdownlint.json + .mdformat.toml + .githooks/pre-commit
+C6: CLAUDE.md + 5 skills + issue template + PR template
+C7: scripts/ci-review.sh + .github/workflows/ci-review.yml
 ```
 
-**Key properties:**
-- `/adx:create-issue` skill creates a README using the issue template it just introduced (step 2-3)
-- `/adx:worktree` skill creates the worktree with branch naming validation (step 5-6)
-- Issue template validates the issue that introduces it (step 1-3)
-- Branch naming hook validates its own branch (step 4-6)
-- `.githooks/commit-msg` validates its own commit — markdown files deferred until markdownlint is ready (step 7-8-9)
-- Markdownlint lints the templates and CLAUDE.md that it enables (step 8-10-11)
-- `/adx:review-pr` executes the review workflow it defines (step 16-18)
-- CI review script reviews its own PR locally (step 14-18)
-- PR must exist before review comments can be posted (step 17-18)
+### Key Properties
+
+- **Hooks first, no dependencies**: Post-checkout and commit-msg hooks are pure shell scripts with zero deps — they go first
+- **No manual `core.hooksPath`**: Set during step 0 as part of init, before any checkout
+- **mise `setup` task**: `.mise.toml` includes a `setup` task for DevContainer build-time use
+- **Markdown tooling before any `.md` files**: Linting installed at C5 so C6 (all markdown) is validated on commit
+- **Single SDLC commit (C6)**: CLAUDE.md + all 5 skills + templates in one commit — they form a coherent unit covering the full SDLC
+- **Issue workflow split**: `/adx:draft-issue` (synthesis → `tmp/issues/NN.md`) + `/adx:submit-issue` (publish → GitHub)
+- **`/adx:start-issue`** replaces `/adx:worktree` (ties to issue number, clearer intent)
+- **Negative testing**: Steps 2 and 4 include deliberate failure tests to validate hooks
+- **5 skills**: `draft-issue`, `submit-issue`, `start-issue`, `review-pr`, `post-merge`
+- `.githooks/commit-msg` validates its own commit (C1)
+- `.githooks/post-checkout` validates its own branch checkout (S2)
+- Markdownlint lints the CLAUDE.md and templates it enables (C5 → C6)
+- `/adx:review-pr` executes the review workflow it defines (S15)
+- CI review script reviews its own PR locally (C7 → S15)
 - Branch protection activates after merge — all subsequent PRs are protected
-- `/adx:post-merge` handles cleanup after the bootstrap merges (step 15)
-- Graphite is available from the first PR onward
-- PRs stay stacked until the full SDLC is validated
+- Graphite manages PR submission (`gt create` + `gt submit`, never raw `git push`)
 
 ---
 
@@ -135,13 +151,12 @@ graph TB
 ### Bootstrap (#1)
 
 - `/adx:review-pr` works end-to-end
-- 6 PR comments posted:
-  - `/review` output + accepted/dismissed reasoning
-  - PAL cross-model review output + accepted/dismissed reasoning
-  - `scripts/ci-review.sh` output + accepted/dismissed reasoning
+- PR comments posted: `/review` output, PAL cross-model review, `scripts/ci-review.sh` output — each with accepted/dismissed reasoning
 - `devcontainer build` succeeds
 - `claude --version`, `gt --help`, `mise --version`, `gh auth status` pass inside container
 - All enforcement tools self-validate within the bootstrap PR
+- `/adx:draft-issue` produces valid issue markdown
+- `/adx:submit-issue` publishes to GitHub
 
 ### Repo-Level (all issues complete)
 
