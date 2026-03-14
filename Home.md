@@ -28,7 +28,7 @@ When you clone this repo and open it in a DevContainer-capable editor (Cursor, V
 6. **Markdown tooling** (markdownlint + mdformat)
 7. **CLAUDE.md base constitution** with enforceable rules
 8. **Issue + PR templates** for structured collaboration
-9. **5 SDLC skills** (`adx:draft-issue`, `adx:submit-issue`, `adx:start-issue`, `adx:review-pr`, `adx:post-merge`)
+9. **6 SDLC skills** (`adx:draft-issue`, `adx:submit-issue`, `adx:start-issue`, `adx:submit-pr`, `adx:review-pr`, `adx:post-merge`)
 
 **Delivered by subsequent issues:**
 
