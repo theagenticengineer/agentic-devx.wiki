@@ -89,7 +89,7 @@ Delivers the complete SDLC scaffold in a single PR via a 12-step, 6-commit chore
 
 ## Bootstrap Choreography (#1)
 
-The bootstrap uses a 12-step, 6-commit choreography. Hooks are pure shell scripts with zero dependencies — they go first. The key constraint: **skills must exist before the DevContainer boundary**, so they're created early but committed later.
+The bootstrap uses a 13-step, 6-commit choreography. Hooks are pure shell scripts with zero dependencies — they go first. The key constraint: **skills must exist before the DevContainer boundary**, so they're created early but committed later.
 
 ### Reading the table
 
@@ -101,20 +101,20 @@ The bootstrap uses a 12-step, 6-commit choreography. Hooks are pure shell script
 
 | Step | Area | Title | Depends on |
 |------|------|-------|------------|
-| 0 | Init | `git init` + `git config core.hooksPath .githooks` + clone wiki into `.wiki/` + `.gitignore` | — |
-| 1 | Branch naming | Create post-checkout hook + checkout branch `chore/1-bootstrap-choreography` (test: invalid name fails, valid passes) | S0 |
-| 2 | Conventional commit | Create commit-msg hook + **C1** — commit (test: invalid msg fails, valid passes). First commit includes `.gitignore` | S1 |
-| 3 | Branch naming | **C2** — Commit post-checkout hook | C1 |
-| 4 | Md linting | **C3** — `.mise.toml` (md linting/formatting only) + `.markdownlint.json` + `.mdformat.toml` + pre-commit hook | C2 |
-| 5 | DevContainer | **C4** — DevContainer (full setup/installation of dev tools + `mise run setup` sets `core.hooksPath`) | C3 |
+| 1 | Init | `git init` + `git config core.hooksPath .githooks` + clone wiki into `.wiki/` + `.gitignore` | — |
+| 2 | Branch naming | Create post-checkout hook + checkout branch `chore/1-bootstrap-choreography` (test: invalid name fails, valid passes) | S1 |
+| 3 | Conventional commit | Create commit-msg hook + **C1** — commit (test: invalid msg fails, valid passes). First commit includes `.gitignore` | S2 |
+| 4 | Branch naming | **C2** — Commit post-checkout hook | C1 |
+| 5 | Md linting | **C3** — `.mise.toml` (md linting/formatting only) + `.markdownlint.json` + `.mdformat.toml` + pre-commit hook | C2 |
+| 6 | DevContainer | **C4** — DevContainer (full setup/installation of dev tools + `mise run setup` sets `core.hooksPath`) | C3 |
 | | DevContainer | **--- OPEN IN DEVCONTAINER (negative test post-checkout proves git hooks work inside the container) ---** | C4 |
-| 6 | SDLC | **C5** — CLAUDE.md + 6 skills + issue template + PR template (all md autoformatted by pre-commit; negative test commit-msg) | C4 |
-| 7 | CI | **C6** — `scripts/ci-review.sh` + `.github/workflows/ci-review.yml` + `scripts/configure-repo.sh` + run configure-repo (negative test: push to `main` → rejected) | C1 |
-| 8 | SDLC | `/adx:draft-issue` → `tmp/issues/01-bootstrap-choreography.md` | S7 |
-| 9 | SDLC | `/adx:submit-issue 01` → GitHub issue #1 (skill asks for human approval before publishing) | S8 |
-| 10 | PR | `/adx:submit-pr` (`gt create` + `gt submit`, handles `gt sync`/`gt restack` concerns) | C6 |
-| 11 | PR | Negative testing: failing CI → blocks merge; only squash merge available | S10 |
-| 12 | Review | `/adx:review-pr` → 3-layer review (`/review`, PAL cross-model, CI script), each posting output + accepted/dismissed reasoning as PR comments | S11 |
+| 7 | SDLC | **C5** — CLAUDE.md + 6 skills + issue template + PR template (all md autoformatted by pre-commit; negative test commit-msg) | C4 |
+| 8 | CI | **C6** — `scripts/ci-review.sh` + `.github/workflows/ci-review.yml` + `scripts/configure-repo.sh` + run configure-repo (negative test: push to `main` → rejected) | C1 |
+| 9 | SDLC | `/adx:draft-issue` → `tmp/issues/01-bootstrap-choreography.md` | S8 |
+| 10 | SDLC | `/adx:submit-issue 01` → GitHub issue #1 (skill asks for human approval before publishing) | S9 |
+| 11 | PR | `/adx:submit-pr` (`gt create` + `gt submit`, handles `gt sync`/`gt restack` concerns) | C6 |
+| 12 | PR | Negative testing: failing CI → blocks merge; only squash merge available | S11 |
+| 13 | Review | `/adx:review-pr` → 3-layer review (`/review`, PAL cross-model, CI script), each posting output + accepted/dismissed reasoning as PR comments | S12 |
 
 ### Commit Summary
 
@@ -130,21 +130,21 @@ C6: scripts/ci-review.sh + .github/workflows/ci-review.yml + scripts/configure-r
 ### Key Properties
 
 - **Hooks first, no dependencies**: Post-checkout and commit-msg hooks are pure shell scripts with zero deps — they go first
-- **No manual `core.hooksPath`**: Set during step 0 as part of init, before any checkout
+- **No manual `core.hooksPath`**: Set during step 1 as part of init, before any checkout
 - **mise `setup` task**: `.mise.toml` includes a `setup` task for DevContainer build-time use
 - **Markdown tooling before any `.md` files**: Linting installed at C3 so C5 (all markdown) is validated on commit
 - **Single SDLC commit (C5)**: CLAUDE.md + all 6 skills + templates in one commit — they form a coherent unit covering the full SDLC
 - **Issue workflow split**: `/adx:draft-issue` (synthesis → `tmp/issues/NN.md`) + `/adx:submit-issue` (human approval → GitHub)
 - **`/adx:start-issue`** replaces `/adx:worktree` (ties to issue number, clearer intent)
 - **`/adx:submit-pr`** encapsulates Graphite workflow (`gt create` + `gt submit`, handles `gt sync`/`gt restack`)
-- **Negative testing**: Steps 1, 2, 6, 7, and 11 include deliberate failure tests to validate hooks, repo settings, and CI enforcement
+- **Negative testing**: Steps 2, 3, 7, 8, and 12 include deliberate failure tests to validate hooks, repo settings, and CI enforcement
 - **6 skills**: `draft-issue`, `submit-issue`, `start-issue`, `submit-pr`, `review-pr`, `post-merge`
 - `.githooks/commit-msg` validates its own commit (C1)
-- `.githooks/post-checkout` validates its own branch checkout (S1)
+- `.githooks/post-checkout` validates its own branch checkout (S2)
 - Markdownlint lints the CLAUDE.md and templates it enables (C3 → C5)
-- `/adx:review-pr` executes the review workflow it defines (S12)
-- CI review script reviews its own PR locally (C6 → S12)
-- **Repo config self-verified**: `scripts/configure-repo.sh` runs at S7, then S7 and S11 validate with negative tests (push to main rejected, failing CI blocks merge, only squash merge available) — the bootstrap PR itself is subject to these rules
+- `/adx:review-pr` executes the review workflow it defines (S13)
+- CI review script reviews its own PR locally (C6 → S13)
+- **Repo config self-verified**: `scripts/configure-repo.sh` runs at S8, then S8 and S12 validate with negative tests (push to main rejected, failing CI blocks merge, only squash merge available) — the bootstrap PR itself is subject to these rules
 - **Single DevContainer boundary**: one restart after C4 verifies hooks inside the container, activates skills, and continues with SDLC + CI + repo config
 
 ---
