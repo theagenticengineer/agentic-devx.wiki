@@ -101,8 +101,8 @@ The bootstrap uses a 13-step, 6-commit choreography. Hooks are pure shell script
 
 | Step | Area | Model | Title | Depends on |
 |------|------|-------|-------|------------|
-| 1 | Init | Haiku | `git init` + `git config core.hooksPath .githooks` + clone wiki into `.wiki/` + `.gitignore` | — |
-| 2 | Branch naming | Sonnet 200k | Create post-checkout hook + checkout branch `chore/1-bootstrap-choreography` (test: invalid name fails, valid passes) | S1 |
+| 1 | Init | Haiku | `git init` + `git remote add origin` + `git config core.hooksPath .githooks` + `.gitignore` + **initial commit** (`chore(#1): init repository`). The initial commit is required: `git checkout -b` does not trigger `post-checkout` on an empty repository (no HEAD exists), so S2's negative test would silently pass without it. | — |
+| 2 | Branch naming | Sonnet 200k | Create post-checkout hook + negative test (invalid name → hook fires → fails → delete branch) + checkout `chore/1-bootstrap-choreography` (valid → passes) | S1 |
 | 3 | Conventional commit | Sonnet 200k | Create commit-msg hook + **C1** — commit (test: invalid msg fails, valid passes). First commit includes `.gitignore` | S2 |
 | 4 | Branch naming | Haiku | **C2** — Commit post-checkout hook | C1 |
 | 5 | Md linting | Sonnet 200k | **C3** — `.mise.toml` (md linting/formatting only) + `.markdownlint.json` + `.mdformat.toml` + pre-commit hook | C2 |
@@ -115,6 +115,114 @@ The bootstrap uses a 13-step, 6-commit choreography. Hooks are pure shell script
 | 11 | PR | Sonnet 200k | `/adx:submit-pr` (`gt create` + `gt submit`, handles `gt sync`/`gt restack` concerns) | C6 |
 | 12 | PR | Sonnet 200k | Negative testing: failing CI → blocks merge; only squash merge available | S11 |
 | 13 | Review | Sonnet 1M | `/adx:review-pr` → 3-layer review (`/review`, PAL cross-model, CI script), each posting output + accepted/dismissed reasoning as PR comments | S12 |
+
+### Negative Test Acceptance Criteria
+
+Each step with a negative test has a **STOP GATE** — do not proceed until all ACs pass.
+
+#### S2 — Post-checkout hook
+
+S1's initial commit establishes HEAD, enabling `git checkout -b` to trigger the hook in S2.
+
+Test sequence:
+
+1. `git checkout -b bad_branch_name` — must fail
+2. `git branch -D bad_branch_name` — clean up the invalid branch
+3. `git checkout -b chore/1-bootstrap-choreography` — must succeed
+
+**Negative AC** (ALL required — STOP if any fail):
+
+- [ ] `git checkout -b bad_branch_name` exits with code **1**
+- [ ] stderr contains `"Invalid branch name"`
+- [ ] stderr shows the required pattern: `^(main|(feat|fix|chore|docs|refactor|test)/[0-9]+-[a-z0-9-]+)$`
+- [ ] `git branch -D bad_branch_name` succeeds; branch absent from `git branch`
+
+**Positive AC**:
+
+- [ ] `git checkout -b chore/1-bootstrap-choreography` exits **0**
+- [ ] Branch listed in `git branch`
+
+> **STOP GATE**: If any AC fails, debug the hook, fix it, re-run all ACs before proceeding.
+
+---
+
+#### S3 — Commit-msg hook (C1 validates itself)
+
+Test sequence:
+
+1. `git commit --allow-empty -m "bad commit message"` — must fail
+2. `git commit -m "chore(#1): add commit-msg hook and gitignore"` — must succeed
+
+**Negative AC** (ALL required — STOP if any fail):
+
+- [ ] Exit code **1** on invalid message
+- [ ] stderr contains `"Invalid commit message"`
+- [ ] stderr shows required format: `type(#N): message` (message ≥ 10 chars)
+- [ ] No new commit in `git log --oneline`
+
+**Positive AC**:
+
+- [ ] Valid commit exits **0**
+- [ ] Commit appears in `git log --oneline`
+
+> **STOP GATE**: If any AC fails, debug the hook, fix it, re-run all ACs before proceeding.
+
+---
+
+#### S5 — Pre-commit markdown linting
+
+Test sequence:
+
+1. Stage a `.md` file containing a line > 100 characters → commit must fail
+2. Fix the line → commit must succeed
+
+**Negative AC** (ALL required — STOP if any fail):
+
+- [ ] `git commit` exits **1**
+- [ ] Output contains a markdownlint error referencing line length
+
+**Positive AC**:
+
+- [ ] Valid `.md` file commits successfully
+
+> **STOP GATE**: If any AC fails, debug the hook/lint config, fix it, re-run all ACs before proceeding.
+
+---
+
+#### S8 — Branch protection (after `scripts/configure-repo.sh` runs)
+
+**Negative AC** (ALL required — STOP if any fail):
+
+- [ ] `git push origin main` is rejected with a branch protection error (non-zero exit)
+
+**Positive AC**:
+
+- [ ] PR squash merge succeeds
+- [ ] Merge-commit and rebase options are absent from the GitHub PR UI
+
+> **STOP GATE**: If any AC fails, check repo settings, re-run `configure-repo.sh`.
+
+---
+
+#### S12 — CI enforcement
+
+**Negative AC** (ALL required — STOP if any fail):
+
+- [ ] A commit that causes CI to fail results in the GitHub merge button being disabled
+
+**Positive AC**:
+
+- [ ] Passing CI enables merge; only **Squash and merge** is available
+
+> **STOP GATE**: If any AC fails, check workflow config and branch protection required checks.
+
+---
+
+### Orchestration Rule
+
+> At each STOP GATE: if a negative or positive test AC fails, stop execution, diagnose the root
+> cause, fix the implementation, and re-run all ACs for that step before proceeding to the next
+> step. Do not skip or work around failing ACs.
 
 ### Commit Summary
 
