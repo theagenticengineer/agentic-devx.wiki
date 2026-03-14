@@ -106,7 +106,7 @@ The bootstrap uses a 12-step, 6-commit choreography. Hooks are pure shell script
 | 2 | Conventional commit | Create commit-msg hook + **C1** — commit (test: invalid msg fails, valid passes). First commit includes `.gitignore` | S1 |
 | 3 | Branch naming | **C2** — Commit post-checkout hook | C1 |
 | 4 | Md linting | **C3** — `.mise.toml` (md linting/formatting only) + `.markdownlint.json` + `.mdformat.toml` + pre-commit hook | C2 |
-| 5 | DevContainer | **C4** — DevContainer (`mise run setup` sets `core.hooksPath`) | C3 |
+| 5 | DevContainer | **C4** — DevContainer (full setup/installation of dev tools + `mise run setup` sets `core.hooksPath`) | C3 |
 | | DevContainer | **--- OPEN IN DEVCONTAINER (negative test post-checkout proves git hooks work inside the container) ---** | C4 |
 | 6 | SDLC | **C5** — CLAUDE.md + 6 skills + issue template + PR template (all md autoformatted by pre-commit; negative test commit-msg) | C4 |
 | 7 | CI | **C6** — `scripts/ci-review.sh` + `.github/workflows/ci-review.yml` + `scripts/configure-repo.sh` + run configure-repo (negative test: push to `main` → rejected) | C1 |
