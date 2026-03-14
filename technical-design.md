@@ -99,22 +99,22 @@ The bootstrap uses a 13-step, 6-commit choreography. Hooks are pure shell script
 
 ### Choreography
 
-| Step | Area | Title | Depends on |
-|------|------|-------|------------|
-| 1 | Init | `git init` + `git config core.hooksPath .githooks` + clone wiki into `.wiki/` + `.gitignore` | — |
-| 2 | Branch naming | Create post-checkout hook + checkout branch `chore/1-bootstrap-choreography` (test: invalid name fails, valid passes) | S1 |
-| 3 | Conventional commit | Create commit-msg hook + **C1** — commit (test: invalid msg fails, valid passes). First commit includes `.gitignore` | S2 |
-| 4 | Branch naming | **C2** — Commit post-checkout hook | C1 |
-| 5 | Md linting | **C3** — `.mise.toml` (md linting/formatting only) + `.markdownlint.json` + `.mdformat.toml` + pre-commit hook | C2 |
-| 6 | DevContainer | **C4** — DevContainer (full setup/installation of dev tools + `mise run setup` sets `core.hooksPath`) | C3 |
-| | DevContainer | **--- OPEN IN DEVCONTAINER (negative test post-checkout proves git hooks work inside the container) ---** | C4 |
-| 7 | SDLC | **C5** — CLAUDE.md + 6 skills + issue template + PR template (all md autoformatted by pre-commit; negative test commit-msg) | C4 |
-| 8 | CI | **C6** — `scripts/ci-review.sh` + `.github/workflows/ci-review.yml` + `scripts/configure-repo.sh` + run configure-repo (negative test: push to `main` → rejected) | C1 |
-| 9 | SDLC | `/adx:draft-issue` → `tmp/issues/01-bootstrap-choreography.md` | S8 |
-| 10 | SDLC | `/adx:submit-issue 01` → GitHub issue #1 (skill asks for human approval before publishing) | S9 |
-| 11 | PR | `/adx:submit-pr` (`gt create` + `gt submit`, handles `gt sync`/`gt restack` concerns) | C6 |
-| 12 | PR | Negative testing: failing CI → blocks merge; only squash merge available | S11 |
-| 13 | Review | `/adx:review-pr` → 3-layer review (`/review`, PAL cross-model, CI script), each posting output + accepted/dismissed reasoning as PR comments | S12 |
+| Step | Area | Model | Title | Depends on |
+|------|------|-------|-------|------------|
+| 1 | Init | Haiku | `git init` + `git config core.hooksPath .githooks` + clone wiki into `.wiki/` + `.gitignore` | — |
+| 2 | Branch naming | Sonnet 200k | Create post-checkout hook + checkout branch `chore/1-bootstrap-choreography` (test: invalid name fails, valid passes) | S1 |
+| 3 | Conventional commit | Sonnet 200k | Create commit-msg hook + **C1** — commit (test: invalid msg fails, valid passes). First commit includes `.gitignore` | S2 |
+| 4 | Branch naming | Haiku | **C2** — Commit post-checkout hook | C1 |
+| 5 | Md linting | Sonnet 200k | **C3** — `.mise.toml` (md linting/formatting only) + `.markdownlint.json` + `.mdformat.toml` + pre-commit hook | C2 |
+| 6 | DevContainer | Opus 200k | **C4** — DevContainer (full setup/installation of dev tools + `mise run setup` sets `core.hooksPath`) | C3 |
+| | DevContainer | — | **--- OPEN IN DEVCONTAINER (negative test post-checkout proves git hooks work inside the container) ---** | C4 |
+| 7 | SDLC | Opus 1M | **C5** — CLAUDE.md + 6 skills + issue template + PR template (all md autoformatted by pre-commit; negative test commit-msg) | C4 |
+| 8 | CI | Opus 200k | **C6** — `scripts/ci-review.sh` + `.github/workflows/ci-review.yml` + `scripts/configure-repo.sh` + run configure-repo (negative test: push to `main` → rejected) | C1 |
+| 9 | SDLC | Sonnet 1M | `/adx:draft-issue` → `tmp/issues/01-bootstrap-choreography.md` | S8 |
+| 10 | SDLC | Sonnet 200k | `/adx:submit-issue 01` → GitHub issue #1 (skill asks for human approval before publishing) | S9 |
+| 11 | PR | Sonnet 200k | `/adx:submit-pr` (`gt create` + `gt submit`, handles `gt sync`/`gt restack` concerns) | C6 |
+| 12 | PR | Sonnet 200k | Negative testing: failing CI → blocks merge; only squash merge available | S11 |
+| 13 | Review | Sonnet 1M | `/adx:review-pr` → 3-layer review (`/review`, PAL cross-model, CI script), each posting output + accepted/dismissed reasoning as PR comments | S12 |
 
 ### Commit Summary
 
