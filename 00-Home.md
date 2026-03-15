@@ -75,8 +75,8 @@ The DevContainer's `devcontainer.json` references the project's `docker-compose.
 
 ## Documents
 
-- [[Technical Design|technical-design]] — Architecture, bootstrap choreography, component inventory
-- [[DevContainer|devcontainer]] — Scripts, mounts, tool inventory, S6 acceptance criteria
-- [[SDLC Skills|sdlc-skills]] — `/adx:draft-issue` through `/adx:post-merge`
-- [[Session Sync Design|session-sync-design]] — Host ↔ container session sync: solution,
+- [[Technical Design|01-Technical-Design]] — Architecture, bootstrap choreography, component inventory
+- [[DevContainer|01A-DevContainer]] — Scripts, mounts, tool inventory, S6 acceptance criteria
+- [[SDLC Skills|01C-SDLC-Skills]] — `/adx:draft-issue` through `/adx:post-merge`
+- [[Session Sync Design|01B-Session-Sync-Design]] — Host ↔ container session sync: solution,
   failed approaches, incident postmortem

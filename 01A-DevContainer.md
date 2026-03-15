@@ -47,7 +47,7 @@ App-specific services (PostgreSQL, Redis, etc.) are the project's responsibility
 
 `HOST_PROJECT_PATH` and `CONTAINER_WORKSPACE_FOLDER` are used by `link-claude-config.sh`
 to encode session directory names (Claude Code encodes paths by replacing `/` and `.` with
-`-`). See [[Session Sync Design|session-sync-design]].
+`-`). See [[Session Sync Design|01B-Session-Sync-Design]].
 
 ---
 

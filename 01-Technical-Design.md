@@ -20,9 +20,9 @@ context are needed or permitted.
 **Allowed context** (read these; read nothing else):
 
 - `.wiki/technical-design.md` — this file
-- `.wiki/devcontainer.md` — referenced by [[DevContainer|devcontainer]]
-- `.wiki/sdlc-skills.md` — referenced by [[SDLC Skills|sdlc-skills]]
-- `.wiki/session-sync-design.md` — referenced by [[Session Sync Design|session-sync-design]]
+- `.wiki/01A-DevContainer.md` — referenced by [[DevContainer|01A-DevContainer]]
+- `.wiki/01C-SDLC-Skills.md` — referenced by [[SDLC Skills|01C-SDLC-Skills]]
+- `.wiki/01B-Session-Sync-Design.md` — referenced by [[Session Sync Design|01B-Session-Sync-Design]]
 
 **Prohibited**:
 
@@ -87,12 +87,12 @@ Delivers the complete SDLC scaffold in a single PR via a 13-step, 6-commit chore
 - **Commit format** — `type(#N): message` validated via `.githooks/commit-msg` (shell script)
 - **`.mise.toml`** — grows across commits: C3 adds tools + `lint` task, C4 adds `setup` task,
   C6 adds `review` and `test` tasks; inheriting projects extend by adding tasks to their own `.mise.toml`
-- **DevContainer** — mise, Claude Code, Graphite CLI, gh CLI. See [[DevContainer|devcontainer]].
+- **DevContainer** — mise, Claude Code, Graphite CLI, gh CLI. See [[DevContainer|01A-DevContainer]].
 - **markdownlint + mdformat** — markdown quality gates (100 char/line)
 - **CLAUDE.md** — base constitution with enforceable rules
 - **Templates** — issue + PR templates
 - **6 skills** — `adx:draft-issue`, `adx:submit-issue`, `adx:start-issue`, `adx:submit-pr`,
-  `adx:review-pr`, `adx:post-merge`. See [[SDLC Skills|sdlc-skills]].
+  `adx:review-pr`, `adx:post-merge`. See [[SDLC Skills|01C-SDLC-Skills]].
 - **CI** — `scripts/ci-review.sh` + `.github/workflows/ci-review.yml` (Gemini review)
 - **Repo config** — `scripts/configure-repo.sh`. Executed before the first PR so the bootstrap PR validates the rules. Settings:
   - `allow_squash_merge`: true
@@ -162,9 +162,9 @@ from the worktree during bootstrap.
 | 3 | Conventional commit | Sonnet 200k | Create commit-msg hook + **C1** — commit (test: invalid msg fails, valid passes). First commit includes `.gitignore` | S2 |
 | 4 | Branch naming | Haiku | **C2** — Commit post-checkout hook | C1 |
 | 5 | Md linting | Sonnet 200k | **C3** — `.mise.toml` (**markdown tools + `[tasks.lint]`** — `markdownlint-cli2` pinned; `mise run lint` added here so the pre-commit hook and CI both call the same task) + `.markdownlint.yaml` + `.mdformat.toml` + `.githooks/pre-commit` (calls `mise run lint`). Ignores are passed as glob exclusions in the `[tasks.lint]` invocation — no `.markdownlint-cli2.yaml` needed. Run `mise trust && mise install` after file creation and before the STOP GATE test. | C2 |
-| 6 | DevContainer | Opus 200k | **C4** — `.devcontainer/devcontainer.json` + `install-tools.sh` + `link-claude-config.sh` + `check-auth.sh`. Add `[tasks.setup]` to `.mise.toml`. `postCreateCommand` runs `install-tools.sh` (ends with `mise run setup` to write absolute `core.hooksPath`). `postStartCommand` runs `link-claude-config.sh` + `check-auth.sh`. See [[DevContainer\|devcontainer]] for full scripts and acceptance criteria. | C3 |
+| 6 | DevContainer | Opus 200k | **C4** — `.devcontainer/devcontainer.json` + `install-tools.sh` + `link-claude-config.sh` + `check-auth.sh`. Add `[tasks.setup]` to `.mise.toml`. `postCreateCommand` runs `install-tools.sh` (ends with `mise run setup` to write absolute `core.hooksPath`). `postStartCommand` runs `link-claude-config.sh` + `check-auth.sh`. See [[DevContainer\|01A-DevContainer]] for full scripts and acceptance criteria. | C3 |
 | | DevContainer | — | **--- STOP GATE: After committing C4 to `main`, Claude must pause and tell the user: "C4 is committed on `main`. Open `agentic-devx/` (the **main repo root**, not the worktree) in VS Code → Reopen in Container. Start a new Claude session inside it, then `/resume` to continue from S7." Do NOT proceed to S7 until ALL S6 ACs pass (see S6 section). ---** | C4 |
-| 7 | SDLC | Opus 1M | **C5** — `CLAUDE.md` + 6 skills + issue template + PR template (all md autoformatted by pre-commit). Generate each `SKILL.md` from [[SDLC Skills\|sdlc-skills]]. | C4 |
+| 7 | SDLC | Opus 1M | **C5** — `CLAUDE.md` + 6 skills + issue template + PR template (all md autoformatted by pre-commit). Generate each `SKILL.md` from [[SDLC Skills\|01C-SDLC-Skills]]. | C4 |
 | 8 | CI | Opus 200k | **C6** — `scripts/ci-review.sh` + three workflows + `scripts/configure-repo.sh` + add `[tasks.review]` and `[tasks.test]` to `.mise.toml` + run configure-repo (negative test: push to `main` → rejected). All CI commands are mise tasks — workflows just call `mise run <task>`. Inheriting projects extend by overriding tasks in their own `.mise.toml`. Workflow trigger: `pull_request` with **no branch filter**. Three required checks: `ci-lint` (`mise run lint`), `ci-review` (`mise run review`, runs `scripts/ci-review.sh`), `ci-tests` (`mise run test`, no-op placeholder). | C1 |
 | 8b | Branch surgery | Haiku | **Cherry-pick C1–C6 onto the feature branch and clean `main`** (see S8b section below). After this step: `main` = initial commit only; `chore/1-bootstrap-choreography` = C1–C6. | C6 |
 | 9 | SDLC | Sonnet 1M | `/adx:draft-issue chore/1-bootstrap-choreography` → `tmp/issues/01-bootstrap-choreography.md` (branch name embedded in draft) | S8b |
@@ -443,7 +443,7 @@ cp -r ~/.claude/projects/-Users-fabio-workspace-ebooks-agentic-devx/ \
 for writing truncated both. All 24 session files wiped to 0 bytes.
 
 Full design, working solution, and failed approaches:
-**[[Session Sync Design|session-sync-design]]**
+**[[Session Sync Design|01B-Session-Sync-Design]]**
 
 ---
 
@@ -685,6 +685,6 @@ C6: scripts/ci-review.sh + scripts/configure-repo.sh
 
 ## Reference Documentation
 
-- [[DevContainer|devcontainer]] — scripts, mounts, tool inventory, acceptance criteria
-- [[SDLC Skills|sdlc-skills]] — `/adx:draft-issue` through `/adx:post-merge`
-- [[Session Sync Design|session-sync-design]] — host ↔ container session sync algorithm
+- [[DevContainer|01A-DevContainer]] — scripts, mounts, tool inventory, acceptance criteria
+- [[SDLC Skills|01C-SDLC-Skills]] — `/adx:draft-issue` through `/adx:post-merge`
+- [[Session Sync Design|01B-Session-Sync-Design]] — host ↔ container session sync algorithm
