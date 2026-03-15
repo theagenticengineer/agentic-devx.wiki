@@ -65,8 +65,8 @@ create the correct worktree without prompting.
 
 **Trigger:** `/adx:submit-issue`
 
-Reads a draft from `tmp/issues/`, shows it for human approval, then creates the
-GitHub issue.
+Reads a draft from `tmp/issues/`, shows it for human approval, then creates or
+updates the GitHub issue.
 
 **Steps:**
 
@@ -78,12 +78,20 @@ GitHub issue.
      hashes) and ask the user to select one.
 2. Display the full content of the selected draft for human review. Wait for
    approval before continuing.
-3. On approval: `gh issue create --title "<title>" --body-file <path>`
-4. Print the issue URL and number.
+3. Check if the draft's `Branch name:` field contains a known issue number (e.g.,
+   `chore/1-bootstrap-choreography` → issue #1). If so, check whether that issue
+   already exists on GitHub via `gh issue view N`.
+   - If the issue exists, confirm with the user: "Issue #N already exists. Update
+     it with this draft? (y/n)"
+   - If yes, update: `gh issue edit N --title "<title>" --body-file <path>`
+   - If no, create a new issue instead.
+4. If no existing issue was detected, create a new one:
+   `gh issue create --title "<title>" --body-file <path>`
+5. Print the issue URL and number.
 
 **Output:** GitHub issue URL + number printed to stdout.
 
-**Example:**
+**Example (new issue):**
 
 ```text
 /adx:submit-issue
@@ -93,7 +101,17 @@ GitHub issue.
 → Select draft (1-2): 1
 → [displays full draft]
 → Submit this issue? (y/n): y
-→ Created: https://github.com/theagenticengineer/agentic-devx/issues/1
+→ Created: https://github.com/theagenticengineer/agentic-devx/issues/2
+```
+
+**Example (existing issue from branch name):**
+
+```text
+/adx:submit-issue
+→ Bootstrap Choreography — submit? (y/n): y
+→ [displays full draft]
+→ Issue #1 already exists. Update it with this draft? (y/n): y
+→ Updated: https://github.com/theagenticengineer/agentic-devx/issues/1
 ```
 
 ---
