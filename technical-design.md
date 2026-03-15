@@ -110,20 +110,39 @@ The bootstrap uses a 13-step, 6-commit choreography. Hooks are pure shell script
 - Steps without a commit are actions (file creation, testing) that produce no commit.
 - `Depends on` uses `S` for step dependency and `C` for commit dependency.
 
+### Bootstrap Commit Strategy
+
+During bootstrap, **all commits (C1–C6) land directly on `main`**. This is necessary because:
+
+1. VS Code looks for `.devcontainer/` at the root of the folder you open — not inside a worktree
+2. Linked worktrees cannot be opened in DevContainer: the worktree's `.git` pointer references a
+   host path that does not exist inside the container
+
+**Phase 1 — host, before DevContainer (S1–S6):** commit C1–C4 directly on `main`.\
+**Phase 2 — inside DevContainer (S7–S8):** commit C5–C6 directly on `main`.\
+**Phase 3 — branch surgery (S8b):** cherry-pick C1–C6 onto the feature branch, reset `main` to
+the initial commit. The PR then contains exactly those 6 commits.
+
+The S2 worktree creation is used **only to test** the post-checkout hook. No commits are made
+from the worktree during bootstrap.
+
+---
+
 ### Choreography
 
 | Step | Area | Model | Title | Depends on |
 |------|------|-------|-------|------------|
 | 1 | Init | Haiku | `git init` + `git remote add origin` + `git config core.hooksPath .githooks` + `.gitignore` (.wiki, tmp, .worktrees) + **initial commit** (`chore(#1): init repository`). The initial commit is required: `git checkout -b` does not trigger `post-checkout` on an empty repository (no HEAD exists), so S2's negative test would silently pass without it. | — |
-| 2 | Branch naming | Sonnet 200k | Create post-checkout hook + negative test (invalid name → hook fires → fails → delete branch) + checkout `chore/1-bootstrap-choreography` (valid → passes) | S1 |
+| 2 | Branch naming | Sonnet 200k | Create post-checkout hook + negative test (invalid name → hook fires → fails → delete branch) + `git worktree add .worktrees/chore/1-bootstrap-choreography -b chore/1-bootstrap-choreography` (valid → passes). **The worktree is used for hook testing only — all commits during bootstrap go to `main` directly.** | S1 |
 | 3 | Conventional commit | Sonnet 200k | Create commit-msg hook + **C1** — commit (test: invalid msg fails, valid passes). First commit includes `.gitignore` | S2 |
 | 4 | Branch naming | Haiku | **C2** — Commit post-checkout hook | C1 |
 | 5 | Md linting | Sonnet 200k | **C3** — `.mise.toml` (**markdown tools + `[tasks.lint]`** — `markdownlint-cli2` pinned; `mise run lint` added here so the pre-commit hook and CI both call the same task) + `.markdownlint.json` + `.mdformat.toml` + `.githooks/pre-commit` (calls `mise run lint`). Run `mise trust && mise install` after file creation and before the STOP GATE test. | C2 |
 | 6 | DevContainer | Opus 200k | **C4** — `.devcontainer/devcontainer.json` + `install-tools.sh` + `link-claude-config.sh` + `check-auth.sh`. Add `[tasks.setup]` to `.mise.toml`. `postCreateCommand` runs `install-tools.sh` (ends with `mise run setup` to write absolute `core.hooksPath`). `postStartCommand` runs `link-claude-config.sh` + `check-auth.sh`. See [[DevContainer\|devcontainer]] for full scripts and acceptance criteria. | C3 |
-| | DevContainer | — | **--- STOP GATE: After committing C4, Claude must pause and tell the user: "C4 is committed. Please open this repo in a DevContainer and start a new Claude session inside it, then `/resume` to continue from S7." Do NOT proceed to S7 until ALL S6 ACs pass (see S6 section). ---** | C4 |
+| | DevContainer | — | **--- STOP GATE: After committing C4 to `main`, Claude must pause and tell the user: "C4 is committed on `main`. Open `agentic-devx/` (the **main repo root**, not the worktree) in VS Code → Reopen in Container. Start a new Claude session inside it, then `/resume` to continue from S7." Do NOT proceed to S7 until ALL S6 ACs pass (see S6 section). ---** | C4 |
 | 7 | SDLC | Opus 1M | **C5** — `CLAUDE.md` + 6 skills + issue template + PR template (all md autoformatted by pre-commit). Generate each `SKILL.md` from [[SDLC Skills\|sdlc-skills]]. | C4 |
 | 8 | CI | Opus 200k | **C6** — `scripts/ci-review.sh` + three workflows + `scripts/configure-repo.sh` + add `[tasks.review]` and `[tasks.test]` to `.mise.toml` + run configure-repo (negative test: push to `main` → rejected). All CI commands are mise tasks — workflows just call `mise run <task>`. Inheriting projects extend by overriding tasks in their own `.mise.toml`. Workflow trigger: `pull_request` with **no branch filter**. Three required checks: `ci-lint` (`mise run lint`), `ci-review` (`mise run review`, runs `scripts/ci-review.sh`), `ci-tests` (`mise run test`, no-op placeholder). | C1 |
-| 9 | SDLC | Sonnet 1M | `/adx:draft-issue chore/1-bootstrap-choreography` → `tmp/issues/01-bootstrap-choreography.md` (branch name embedded in draft) | S8 |
+| 8b | Branch surgery | Haiku | **Cherry-pick C1–C6 onto the feature branch and clean `main`** (see S8b section below). After this step: `main` = initial commit only; `chore/1-bootstrap-choreography` = C1–C6. | C6 |
+| 9 | SDLC | Sonnet 1M | `/adx:draft-issue chore/1-bootstrap-choreography` → `tmp/issues/01-bootstrap-choreography.md` (branch name embedded in draft) | S8b |
 | 10 | SDLC | Sonnet 200k | `/adx:submit-issue 01` → human approval → GitHub issue #1 (with `Branch name: chore/1-bootstrap-choreography`); then `/adx:start-issue 1` → reads branch from issue, suggests `/clear`, creates worktree `.worktrees/chore/1-bootstrap-choreography`, generates plan, posts as issue comment. **STOP GATE**: plan comment must exist on the issue before proceeding. | S9 |
 | 11 | PR | Sonnet 200k | `/adx:submit-pr` (`gt create` + `gt submit`, handles `gt sync`/`gt restack` concerns) | S10 |
 | 12 | PR | Sonnet 200k | Negative testing: failing CI → blocks merge; only squash merge available | S11 |
@@ -228,6 +247,9 @@ Test sequence:
 
 #### S6 — DevContainer STOP GATE
 
+Open **`agentic-devx/` (the main repo root)** in VS Code → **Reopen in Container**. Do not open
+the worktree directory (`.worktrees/chore/1-bootstrap-choreography`) — see the Known Gotcha below.
+
 **Positive AC** (ALL required — STOP if any fail):
 
 - [ ] `claude --version` works inside container
@@ -258,6 +280,51 @@ Test sequence:
 
 ---
 
+#### S8b — Branch surgery
+
+After all 6 commits are on `main` and the DevContainer STOP GATEs pass, extract the commits onto
+the feature branch and reset `main` to the initial commit.
+
+**Prerequisites**: all 6 commits are on `main` (`git log --oneline` shows C1–C6 above the initial
+commit).
+
+**Steps** (run inside the DevContainer):
+
+1. Get the initial commit SHA:
+   ```bash
+   INITIAL=$(git log --oneline | tail -1 | awk '{print $1}')
+   ```
+2. Move the feature branch pointer to the current `main` HEAD (no hook fires):
+   ```bash
+   git branch -f chore/1-bootstrap-choreography HEAD
+   ```
+3. Reset `main` to the initial commit (working tree loses C1–C6 files):
+   ```bash
+   git reset --hard "$INITIAL"
+   ```
+4. Create the worktree for the feature branch (post-checkout hook fires and must pass):
+   ```bash
+   git worktree add .worktrees/chore/1-bootstrap-choreography chore/1-bootstrap-choreography
+   ```
+
+**Verification**:
+
+```bash
+git log --oneline                             # main: initial commit only
+git -C .worktrees/chore/1-bootstrap-choreography log --oneline  # C1–C6 + initial
+git worktree list                             # both worktrees listed
+```
+
+**Positive AC** (ALL required — STOP if any fail):
+
+- [ ] `git log --oneline` on `main` shows only the initial commit
+- [ ] `git log --oneline` on `chore/1-bootstrap-choreography` shows 6 commits above initial
+- [ ] Worktree at `.worktrees/chore/1-bootstrap-choreography` exists and is listed
+
+> **STOP GATE**: If any AC fails, do not proceed to S9. Verify the cherry-pick steps ran in order.
+
+---
+
 #### S12 — CI enforcement
 
 **Negative AC** (ALL required — STOP if any fail):
@@ -273,6 +340,25 @@ Test sequence:
 ---
 
 ### Known Gotchas
+
+#### ⚠️ DevContainer must be opened from the main repo root, not a worktree
+
+VS Code looks for `.devcontainer/devcontainer.json` at the root of the folder you open. A linked
+worktree lives at `.worktrees/<branch>/` and has its own working directory — VS Code cannot find
+`.devcontainer/` there unless it was explicitly committed to that branch's root.
+
+More critically, a linked worktree's `.git` file is a pointer to the host's git internals
+(`<repo-root>/.git/worktrees/<name>`). Inside the container, that host path does not exist,
+so `git` commands (including `git worktree list`) fail with `fatal: not a git repository`.
+
+**Fix**: Always open `agentic-devx/` (the main repo root) in VS Code. During bootstrap, C4
+commits `.devcontainer/` directly to `main`, so the main root always has the config file.
+
+After S8b (branch surgery), `main` is reset to the initial commit and no longer has
+`.devcontainer/` in git history — but the files remain on disk as untracked until the PR merges
+and `git checkout main` writes them back.
+
+---
 
 #### ⚠️ Session sync between host and container
 
