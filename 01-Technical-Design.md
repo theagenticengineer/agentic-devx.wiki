@@ -20,9 +20,8 @@ context are needed or permitted.
 **Allowed context** (read these; read nothing else):
 
 - `.wiki/technical-design.md` — this file
-- `.wiki/01A-DevContainer.md` — referenced by [[DevContainer|01A-DevContainer]]
+- `.wiki/01A-DevContainer.md` — referenced by [[DevContainer|01A-DevContainer]] (includes session sync design)
 - `.wiki/01C-SDLC-Skills.md` — referenced by [[SDLC Skills|01C-SDLC-Skills]]
-- `.wiki/01B-Session-Sync-Design.md` — referenced by [[Session Sync Design|01B-Session-Sync-Design]]
 
 **Prohibited**:
 
@@ -443,7 +442,7 @@ cp -r ~/.claude/projects/-Users-fabio-workspace-ebooks-agentic-devx/ \
 for writing truncated both. All 24 session files wiped to 0 bytes.
 
 Full design, working solution, and failed approaches:
-**[[Session Sync Design|01B-Session-Sync-Design]]**
+**[[DevContainer — Session Sync|01A-DevContainer#session-sync-design]]**
 
 ---
 
@@ -685,6 +684,5 @@ C6: scripts/ci-review.sh + scripts/configure-repo.sh
 
 ## Reference Documentation
 
-- [[DevContainer|01A-DevContainer]] — scripts, mounts, tool inventory, acceptance criteria
+- [[DevContainer|01A-DevContainer]] — scripts, mounts, tool inventory, session sync, acceptance criteria
 - [[SDLC Skills|01C-SDLC-Skills]] — `/adx:draft-issue` through `/adx:post-merge`
-- [[Session Sync Design|01B-Session-Sync-Design]] — host ↔ container session sync algorithm
