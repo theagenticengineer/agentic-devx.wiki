@@ -1,7 +1,7 @@
 # SDLC Skills
 
 Six skills cover the full issue-to-merge workflow. All use the `adx:` prefix
-(Agentic DevX). Skills are stored as `SKILL.md` files in `.claude/skills/adx:<name>/`.
+(Agentic DevX). Skills are stored as `SKILL.md` files in `.claude/skills/adx/<name>/`.
 
 The workflow order is:
 
