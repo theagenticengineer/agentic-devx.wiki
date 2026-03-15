@@ -179,7 +179,7 @@ IMPORTANT: Enter plan mode before start orchestrating the choreography below.
 
 | Step | Area | Model | Title | Depends on |
 |------|------|-------|-------|------------|
-| 1 | Init | Haiku | Initial setup | — |
+| 1 | Init | Haiku | Initial setup | plan mode is active |
 | 1.1 | Init | Haiku | Create placeholder issue #1 if it doesn't exist: `gh issue create --title "Bootstrap SDLC scaffold" --body "Placeholder"` | S1 |
 | 1.2 | Reset | Haiku | Reset remote to clean state | S1.1 |
 | 1.2.1 | Reset | Haiku | `git init` | S1.2 |
