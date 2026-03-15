@@ -169,7 +169,8 @@ that the bootstrap itself is meant to establish — do not push defensively "jus
 
 | Step | Area | Model | Title | Depends on |
 |------|------|-------|-------|------------|
-| 1 | Init | Haiku | Initial setup | — |
+| 0 | Init | — | Enter plan mode | — |
+| 1 | Init | Haiku | Initial setup | S0 |
 | 1.0 | Reset | Haiku | Reset remote to clean state | — |
 | 1.0.1 | Reset | Haiku | `git init` | S1.0 |
 | 1.0.2 | Reset | Haiku | `git remote add origin <url>` | S1.0.1 |
