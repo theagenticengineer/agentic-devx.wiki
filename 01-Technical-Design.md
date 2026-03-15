@@ -23,12 +23,20 @@ context are needed or permitted.
 - `.wiki/01A-DevContainer.md` — referenced by [[DevContainer|01A-DevContainer]] (includes session sync design)
 - `.wiki/01C-SDLC-Skills.md` — referenced by [[SDLC Skills|01C-SDLC-Skills]]
 
+**Script rule — non-negotiable:**
+
+All shell scripts and JSON configs in the wiki pages (`devcontainer.json`, `install-tools.sh`,
+`link-claude-config.sh`, `check-auth.sh`) are **already tested and validated**. Copy them
+**verbatim** — do not rewrite, adapt, or "improve" them. When the wiki provides exact file
+content, that content is authoritative. Never write these from scratch.
+
 **Prohibited**:
 
 - Reading files outside `.wiki/` to inform planning decisions
 - Fetching external URLs, documentation, or package references
 - Injecting context from the host codebase, prior sessions, or other projects
 - Expanding scope based on inferred requirements not stated in these four files
+- Rewriting or adapting any script that already has exact content in the wiki
 
 If information needed to complete a planning step is absent from these files, stop and flag the
 gap explicitly. Do not fill gaps by reading outside this boundary.
@@ -531,9 +539,8 @@ and `git checkout main` writes them back.
 #### ⚠️ Session sync between host and container
 
 Host and container see the repo at different paths, so Claude Code stores
-sessions in different encoded directories. The `postStartCommand` copies host
-sessions into the container dir with the `cwd` field rewritten so `/resume`
-finds them.
+sessions in different encoded directories. The `postStartCommand` syncs host
+sessions into the container dir so `/resume` finds them.
 
 **Back up before every rebuild:**
 
@@ -542,11 +549,7 @@ cp -r ~/.claude/projects/-Users-fabio-workspace-ebooks-agentic-devx/ \
       ~/.claude/projects/-Users-fabio-workspace-ebooks-agentic-devx.bak-$(date +%Y%m%d%H%M%S)/
 ```
 
-**Past incident (2026-03-15):** Hard-linked files shared inodes. Opening one
-for writing truncated both. All 24 session files wiped to 0 bytes.
-
-Full design, working solution, and failed approaches:
-**[[DevContainer — Session Sync|01A-DevContainer#session-sync-design]]**
+Full design: **[[DevContainer — Session Sync|01A-DevContainer#session-sync-design]]**
 
 ---
 
