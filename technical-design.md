@@ -255,6 +255,24 @@ Test sequence:
 
 ### Known Gotchas
 
+#### `mise trust` must run immediately after mise is installed
+
+`mise trust` must be called right after installing mise and before `eval "$(mise activate bash)"`.
+Activation reads `.mise.toml` — if the config is not yet trusted, mise exits with an error and
+`set -euo pipefail` aborts the script.
+
+**Fix** (in `install-tools.sh`):
+
+```bash
+curl -fsSL https://mise.run | bash
+export PATH="$HOME/.local/bin:$PATH"
+mise trust                          # <-- must come before activation
+eval "$(mise activate bash)"
+mise install
+```
+
+---
+
 #### `core.hooksPath` and linked worktrees
 
 Git resolves a relative `core.hooksPath` relative to each worktree's own top-level directory
@@ -427,6 +445,7 @@ C6: scripts/ci-review.sh + scripts/configure-repo.sh
 - PR comments posted: `/review` output, PAL cross-model review, `scripts/ci-review.sh` output — each with accepted/dismissed reasoning
 - `devcontainer build` succeeds
 - `claude --version`, `gt --help`, `mise --version`, `gh auth status` pass inside container
+- `claude!` launches Claude with `--dangerously-skip-permissions`
 - All enforcement tools self-validate within the bootstrap PR
 - Repo settings verified with negative tests: push to `main` rejected, failing CI blocks merge, only squash merge available
 - `/adx:draft-issue` produces valid issue markdown
@@ -437,15 +456,16 @@ C6: scripts/ci-review.sh + scripts/configure-repo.sh
 
 1. `devcontainer build` succeeds
 2. `claude --version`, `gt --help`, `mise --version` pass inside container
-3. `.githooks/` hooks fire on git lifecycle events (pre-commit, commit-msg, post-checkout)
-4. Multi-layer review fires on every PR
-5. PE/CE coaching scores every prompt
-6. Metrics DB records every interaction
-7. Agent journal captures insights
-8. Branch protection blocks direct pushes to `main`
-9. All skills functional
-10. All dependencies pinned to resolved `x.x.x` versions
-11. A project can clone this, add a `docker-compose.yml`, and have the full SDLC active
+3. `claude!` is available and launches Claude with `--dangerously-skip-permissions`
+4. `.githooks/` hooks fire on git lifecycle events (pre-commit, commit-msg, post-checkout)
+5. Multi-layer review fires on every PR
+6. PE/CE coaching scores every prompt
+7. Metrics DB records every interaction
+8. Agent journal captures insights
+9. Branch protection blocks direct pushes to `main`
+10. All skills functional
+11. All dependencies pinned to resolved `x.x.x` versions
+12. A project can clone this, add a `docker-compose.yml`, and have the full SDLC active
 
 ---
 
