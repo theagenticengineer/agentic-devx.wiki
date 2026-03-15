@@ -111,8 +111,8 @@ The bootstrap uses a 13-step, 6-commit choreography. Hooks are pure shell script
 | | DevContainer | — | **--- OPEN IN DEVCONTAINER (negative test post-checkout proves git hooks work inside the container) ---** | C4 |
 | 7 | SDLC | Opus 1M | **C5** — CLAUDE.md + 6 skills + issue template + PR template (all md autoformatted by pre-commit; negative test commit-msg) | C4 |
 | 8 | CI | Opus 200k | **C6** — `scripts/ci-review.sh` + three workflows + `scripts/configure-repo.sh` + add `[tasks.review]` and `[tasks.test]` to `.mise.toml` + run configure-repo (negative test: push to `main` → rejected). All CI commands are mise tasks — workflows just call `mise run <task>`. Inheriting projects extend by overriding tasks in their own `.mise.toml`. Workflow trigger: `pull_request` with **no branch filter**. Three required checks: `ci-lint` (`mise run lint`), `ci-review` (`mise run review`, runs `scripts/ci-review.sh`), `ci-tests` (`mise run test`, no-op placeholder). | C1 |
-| 9 | SDLC | Sonnet 1M | `/adx:draft-issue` → `tmp/issues/01-bootstrap-choreography.md` | S8 |
-| 10 | SDLC | Sonnet 200k | `/adx:submit-issue 01` → human approval → GitHub issue #1; then `/adx:start-issue` → worktree + implementation plan generated + plan posted as issue comment. **STOP GATE**: plan comment must exist on the issue before proceeding. | S9 |
+| 9 | SDLC | Sonnet 1M | `/adx:draft-issue chore/1-bootstrap-choreography` → `tmp/issues/01-bootstrap-choreography.md` (branch name embedded in draft) | S8 |
+| 10 | SDLC | Sonnet 200k | `/adx:submit-issue 01` → human approval → GitHub issue #1 (with `Branch name: chore/1-bootstrap-choreography`); then `/adx:start-issue 1` → reads branch from issue, suggests `/clear`, creates worktree `.worktrees/chore/1-bootstrap-choreography`, generates plan, posts as issue comment. **STOP GATE**: plan comment must exist on the issue before proceeding. | S9 |
 | 11 | PR | Sonnet 200k | `/adx:submit-pr` (`gt create` + `gt submit`, handles `gt sync`/`gt restack` concerns) | S10 |
 | 12 | PR | Sonnet 200k | Negative testing: failing CI → blocks merge; only squash merge available | S11 |
 | 13 | Review | Sonnet 1M | `/adx:review-pr` → 3-layer review (`/review`, PAL cross-model, CI script), each posting output + accepted/dismissed reasoning as PR comments | S12 |
@@ -126,7 +126,9 @@ Each step with a negative test has a **STOP GATE** — do not proceed until all 
 S1's initial commit establishes HEAD, enabling `git worktree add` to trigger the hook in S2.
 
 This project uses **worktrees only** — no direct branch checkouts. All feature branches must be
-created via `git worktree add .worktrees/<path> -b <branch>`. The hook enforces three rules:
+created via `git worktree add .worktrees/<branch> -b <branch>` where the worktree path mirrors
+the branch name exactly (e.g., branch `chore/1-bootstrap-choreography` → path
+`.worktrees/chore/1-bootstrap-choreography`). The hook enforces three rules:
 
 1. Non-`main` branches must be created as worktrees, not direct checkouts
 2. Worktrees must live inside `.worktrees/` (relative to repo root)
@@ -141,21 +143,21 @@ Test sequence:
 2. `git branch -D feat/1-test 2>/dev/null || true` — clean up
 3. `git worktree add /tmp/wt-nc2 -b feat/1-test` — must fail (NC-2: outside `.worktrees/`)
 4. `git worktree remove /tmp/wt-nc2 2>/dev/null; git branch -D feat/1-test 2>/dev/null || true` — clean up
-5. `git worktree add .worktrees/wt-nc3 -b bad_branch_name` — must fail (NC-3: invalid branch name)
-6. `git worktree remove .worktrees/wt-nc3 2>/dev/null; git branch -D bad_branch_name 2>/dev/null || true` — clean up
-7. `git worktree add .worktrees/chore-1-bootstrap -b chore/1-bootstrap-choreography` — must succeed
+5. `git worktree add .worktrees/chore/wt-nc3 -b bad_branch_name` — must fail (NC-3: invalid branch name)
+6. `git worktree remove .worktrees/chore/wt-nc3 2>/dev/null; git branch -D bad_branch_name 2>/dev/null || true` — clean up
+7. `git worktree add .worktrees/chore/1-bootstrap-choreography -b chore/1-bootstrap-choreography` — must succeed
 
 **Negative AC** (ALL required — STOP if any fail):
 
 - [ ] NC-1: `git checkout -b feat/1-test` exits **1**; stderr contains `"Direct branch checkout is not allowed"`
 - [ ] NC-2: `git worktree add /tmp/wt-nc2 -b feat/1-test` exits **1**; stderr contains `"Worktrees must be created inside .worktrees/"`
-- [ ] NC-3: `git worktree add .worktrees/wt-nc3 -b bad_branch_name` exits **1**; stderr contains `"Invalid branch name"` and the required pattern
+- [ ] NC-3: `git worktree add .worktrees/chore/wt-nc3 -b bad_branch_name` exits **1**; stderr contains `"Invalid branch name"` and the required pattern
 
 **Positive AC**:
 
-- [ ] `git worktree add .worktrees/chore-1-bootstrap -b chore/1-bootstrap-choreography` exits **0**
+- [ ] `git worktree add .worktrees/chore/1-bootstrap-choreography -b chore/1-bootstrap-choreography` exits **0**
 - [ ] Worktree listed in `git worktree list`
-- [ ] Directory `.worktrees/chore-1-bootstrap` exists
+- [ ] Directory `.worktrees/chore/1-bootstrap-choreography` exists
 
 > **STOP GATE**: If any AC fails, debug the hook, fix it, re-run all ACs before proceeding.
 
@@ -295,12 +297,20 @@ C6: scripts/ci-review.sh + scripts/configure-repo.sh
 - **mise trust before STOP GATE**: After creating `.mise.toml`, run `mise trust && mise install` on the host before testing the pre-commit hook. Without trust, mise refuses to exec the linter and the hook silently fails with a misleading error.
 - **Markdown tooling before any `.md` files**: Linting installed at C3 so C5 (all markdown) is validated on commit
 - **Single SDLC commit (C5)**: CLAUDE.md + all 6 skills + templates in one commit — they form a coherent unit covering the full SDLC
-- **Issue workflow split**: `/adx:draft-issue` (synthesis → `tmp/issues/NN.md`) + `/adx:submit-issue` (human approval → GitHub)
-- **`/adx:start-issue <N>`** — required arg: issue number. Steps: (1) fetch issue from GitHub
-  (`gh issue view <N>`) to read title, body, and ACs; (2) suggest clearing context (`/clear`) —
-  not compact — for a clean slate before implementation; (3) create worktree + run `gt track`;
-  (4) generate implementation plan derived from issue contents; (5) post plan as GitHub issue
-  comment. **STOP GATE**: plan comment must exist on the issue before proceeding.
+- **Issue workflow split**: `/adx:draft-issue <branch-name>` (synthesis → `tmp/issues/NN.md`,
+  branch name embedded in draft and issue) + `/adx:submit-issue` (human approval → GitHub)
+- **Branch name in issue template**: Every issue includes a `Branch name:` field set by
+  `/adx:draft-issue`. This enables idempotency — `/adx:start-issue <N>` always knows the exact
+  worktree path by reading the issue. For parallel subtasks or stacked PRs under the same issue,
+  each subtask gets its own branch name. Subissues also carry a `Branch name:` field.
+- **Worktree path = branch name**: `git worktree add .worktrees/<branch> -b <branch>` — path
+  mirrors branch exactly. E.g., `chore/1-bootstrap-choreography` →
+  `.worktrees/chore/1-bootstrap-choreography`.
+- **`/adx:start-issue <N>`** — required arg: issue number. Steps: (1) fetch issue (`gh issue view
+  <N>`), extract `Branch name:` field; (2) suggest `/clear` (full clear, not compact); (3) create
+  or resume worktree at `.worktrees/<branch>` + run `gt track`; (4) generate implementation plan
+  from issue contents; (5) post plan as GitHub issue comment.
+  **STOP GATE**: plan comment must exist on the issue before proceeding.
 - **`/adx:submit-pr`** encapsulates Graphite workflow (`gt create` + `gt submit`, handles `gt sync`/`gt restack`)
 - **Negative testing**: Steps 2, 3, 7, 8, and 12 include deliberate failure tests to validate hooks, repo settings, and CI enforcement
 - **6 skills**: `draft-issue`, `submit-issue`, `start-issue`, `submit-pr`, `review-pr`, `post-merge`
