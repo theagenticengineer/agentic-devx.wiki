@@ -1,11 +1,13 @@
 # Technical Design: Agentic DevX
 
-## Repository
+## Getting Started
 
-**GitHub:** `theagenticengineer/agentic-devx`
-**Remote URL:** `https://github.com/theagenticengineer/agentic-devx.git`
+Clone the wiki, then run the bootstrap plan:
 
-> All git remote operations, `gh` commands, and GitHub API calls must target this repo.
+```bash
+git clone <wiki-clone-url> .wiki
+claude "plan bootstrap of @.wiki/technical-design.md"
+```
 
 ---
 
@@ -60,11 +62,12 @@ Delivers the complete SDLC scaffold in a single PR via a 13-step, 6-commit chore
 - **Commit format** — `type(#N): message` validated via `.githooks/commit-msg` (shell script)
 - **`.mise.toml`** — grows across commits: C3 adds tools + `lint` task, C4 adds `setup` task,
   C6 adds `review` and `test` tasks; inheriting projects extend by adding tasks to their own `.mise.toml`
-- **DevContainer** — mise, Claude Code, Graphite CLI, gh CLI (runs `mise run setup` during build)
+- **DevContainer** — mise, Claude Code, Graphite CLI, gh CLI. See [[DevContainer|devcontainer]].
 - **markdownlint + mdformat** — markdown quality gates (100 char/line)
 - **CLAUDE.md** — base constitution with enforceable rules
 - **Templates** — issue + PR templates
-- **6 skills** — `/adx:draft-issue`, `/adx:submit-issue`, `/adx:start-issue`, `/adx:submit-pr`, `/adx:review-pr`, `/adx:post-merge`
+- **6 skills** — `adx:draft-issue`, `adx:submit-issue`, `adx:start-issue`, `adx:submit-pr`,
+  `adx:review-pr`, `adx:post-merge`. See [[SDLC Skills|sdlc-skills]].
 - **CI** — `scripts/ci-review.sh` + `.github/workflows/ci-review.yml` (Gemini review)
 - **Repo config** — `scripts/configure-repo.sh`. Executed before the first PR so the bootstrap PR validates the rules. Settings:
   - `allow_squash_merge`: true
@@ -116,9 +119,9 @@ The bootstrap uses a 13-step, 6-commit choreography. Hooks are pure shell script
 | 3 | Conventional commit | Sonnet 200k | Create commit-msg hook + **C1** — commit (test: invalid msg fails, valid passes). First commit includes `.gitignore` | S2 |
 | 4 | Branch naming | Haiku | **C2** — Commit post-checkout hook | C1 |
 | 5 | Md linting | Sonnet 200k | **C3** — `.mise.toml` (**markdown tools + `[tasks.lint]`** — `markdownlint-cli2` pinned; `mise run lint` added here so the pre-commit hook and CI both call the same task) + `.markdownlint.json` + `.mdformat.toml` + `.githooks/pre-commit` (calls `mise run lint`). Run `mise trust && mise install` after file creation and before the STOP GATE test. | C2 |
-| 6 | DevContainer | Opus 200k | **C4** — DevContainer (full setup/installation of dev tools). Add `[tasks.setup]` to `.mise.toml` here — `postCreateCommand` runs `mise run setup` which resolves and stores the **absolute** `core.hooksPath` (see Known Gotchas). | C3 |
-| | DevContainer | — | **--- STOP GATE: After committing C4, Claude must pause and tell the user: "C4 is committed. Please open this repo in a DevContainer and start a new Claude session inside it, then `/resume` to continue from S7." Do NOT proceed to S7 until the user confirms they are inside the container. ---** | C4 |
-| 7 | SDLC | Opus 1M | **C5** — CLAUDE.md + 6 skills + issue template + PR template (all md autoformatted by pre-commit; negative test commit-msg) | C4 |
+| 6 | DevContainer | Opus 200k | **C4** — `.devcontainer/devcontainer.json` + `install-tools.sh` + `link-claude-config.sh` + `check-auth.sh`. Add `[tasks.setup]` to `.mise.toml`. `postCreateCommand` runs `install-tools.sh` (ends with `mise run setup` to write absolute `core.hooksPath`). `postStartCommand` runs `link-claude-config.sh` + `check-auth.sh`. See [[DevContainer\|devcontainer]] for full scripts and acceptance criteria. | C3 |
+| | DevContainer | — | **--- STOP GATE: After committing C4, Claude must pause and tell the user: "C4 is committed. Please open this repo in a DevContainer and start a new Claude session inside it, then `/resume` to continue from S7." Do NOT proceed to S7 until ALL S6 ACs pass (see S6 section). ---** | C4 |
+| 7 | SDLC | Opus 1M | **C5** — `CLAUDE.md` + 6 skills + issue template + PR template (all md autoformatted by pre-commit). Generate each `SKILL.md` from [[SDLC Skills\|sdlc-skills]]. | C4 |
 | 8 | CI | Opus 200k | **C6** — `scripts/ci-review.sh` + three workflows + `scripts/configure-repo.sh` + add `[tasks.review]` and `[tasks.test]` to `.mise.toml` + run configure-repo (negative test: push to `main` → rejected). All CI commands are mise tasks — workflows just call `mise run <task>`. Inheriting projects extend by overriding tasks in their own `.mise.toml`. Workflow trigger: `pull_request` with **no branch filter**. Three required checks: `ci-lint` (`mise run lint`), `ci-review` (`mise run review`, runs `scripts/ci-review.sh`), `ci-tests` (`mise run test`, no-op placeholder). | C1 |
 | 9 | SDLC | Sonnet 1M | `/adx:draft-issue chore/1-bootstrap-choreography` → `tmp/issues/01-bootstrap-choreography.md` (branch name embedded in draft) | S8 |
 | 10 | SDLC | Sonnet 200k | `/adx:submit-issue 01` → human approval → GitHub issue #1 (with `Branch name: chore/1-bootstrap-choreography`); then `/adx:start-issue 1` → reads branch from issue, suggests `/clear`, creates worktree `.worktrees/chore/1-bootstrap-choreography`, generates plan, posts as issue comment. **STOP GATE**: plan comment must exist on the issue before proceeding. | S9 |
@@ -220,6 +223,23 @@ Test sequence:
 - [ ] Valid `.md` file commits successfully
 
 > **STOP GATE**: If any AC fails, debug the hook/lint config, fix it, re-run all ACs before proceeding.
+
+---
+
+#### S6 — DevContainer STOP GATE
+
+**Positive AC** (ALL required — STOP if any fail):
+
+- [ ] `claude --version` works inside container
+- [ ] `gt --help` works inside container
+- [ ] `mise --version` works inside container
+- [ ] `gh auth status` passes inside container
+- [ ] `claude!` alias launches Claude with `--dangerously-skip-permissions`
+- [ ] Host sessions visible: run `claude` inside container → `/resume` lists the current host session
+- [ ] Session continues end-to-end: close host session → open DevContainer → run `claude` → `/resume` → session resumes from where it left off
+
+> **STOP GATE**: If any AC fails, debug the relevant script (`install-tools.sh`, `link-claude-config.sh`), rebuild the
+> container, and re-run all ACs before proceeding to S7.
 
 ---
 
@@ -490,8 +510,8 @@ C6: scripts/ci-review.sh + scripts/configure-repo.sh
 
 ---
 
-## Reference Implementations
+## Reference Documentation
 
-- **DevContainer:** `the-agentic-engineer/.devcontainer/` (check-auth.sh, install-tools.sh, link-claude-config.sh, devcontainer.json)
-- **Review skill:** `sass-lint/.claude/skills/review-pr/SKILL.md` (5-phase pattern: AC verification, PAL codereview, Graphite submission, CI monitoring, evidence-based triage, human handoff)
-- **Hooks:** `the-agentic-engineer/.claude/hooks/` (triage-quotes.sh for subagent self-triage)
+- [[DevContainer|devcontainer]] — scripts, mounts, tool inventory, acceptance criteria
+- [[SDLC Skills|sdlc-skills]] — `/adx:draft-issue` through `/adx:post-merge`
+- [[Session Sync Design|session-sync-design]] — host ↔ container session sync algorithm
