@@ -13,45 +13,71 @@ draft-issue → submit-issue → start-issue → submit-pr → review-pr → pos
 
 ## /adx:draft-issue
 
-**Trigger:** `/adx:draft-issue <branch-name>`
+**Trigger:** `/adx:draft-issue`
 
-Synthesizes an issue draft from the current conversation context and writes it to
+Synthesizes an issue draft from user-provided context and writes it to
 `tmp/issues/`. The branch name is embedded in the draft so `/adx:start-issue` can
 create the correct worktree without prompting.
 
 **Steps:**
 
-1. Determine the next issue number: find the highest `NN` in `tmp/issues/` and
-   increment by 1. Start at `01` if the directory is empty.
-2. Derive a slug from the branch name (e.g., `chore/1-bootstrap-choreography` →
-   `bootstrap-choreography`).
-3. Synthesize the issue title and body from the current conversation context,
-   following the issue template in `.github/ISSUE_TEMPLATE/issue.md`.
-4. Set `Branch name: <branch-name>` in the issue body.
-5. Write to `tmp/issues/NN-<slug>.md` and print the path.
+1. **Context source** — ask the user:
+   1. Please provide the context for this issue.
+   2. Use the conversation context to draft the issue.
 
-**Output:** `tmp/issues/NN-<slug>.md`
+   Wait for the user to answer `1` or `2`. If `1`, wait for the user to provide
+   the context before continuing.
+
+2. **Branch name** — ask the user:
+   1. Do you want to provide a branch name (to continue work on an existing
+      branch)?
+   2. Do you want me to suggest a new branch name (`type/N-slugname`)?
+
+   Wait for the user to answer. If `1`, wait for the branch name. If `2`, suggest
+   a branch name based on the context and confirm.
+
+3. Derive a slug from the branch name (e.g., `chore/1-bootstrap-choreography` →
+   `bootstrap-choreography`).
+4. Generate a short hash (first 8 chars of SHA-256 of the slug).
+5. Synthesize the issue title and body from the context, following the issue
+   template in `.github/ISSUE_TEMPLATE/issue.md`.
+6. Set `Branch name: <branch-name>` in the issue body.
+7. Write to `tmp/issues/<hash>-<slug>.md` and print the path.
+
+**Output:** `tmp/issues/<hash>-<slug>.md`
 
 **Example:**
 
-```
-/adx:draft-issue chore/1-bootstrap-choreography
-→ tmp/issues/01-bootstrap-choreography.md
+```text
+/adx:draft-issue
+→ Context source? (1) Provide context (2) Use conversation
+→ User: 2
+→ Branch name? (1) Provide name (2) Suggest one
+→ User: 2
+→ Suggested: chore/1-bootstrap-choreography — ok? (y/n)
+→ User: y
+→ tmp/issues/a3f1b2c4-bootstrap-choreography.md
 ```
 
 ---
 
 ## /adx:submit-issue
 
-**Trigger:** `/adx:submit-issue <NN>` (issue file prefix)
+**Trigger:** `/adx:submit-issue`
 
 Reads a draft from `tmp/issues/`, shows it for human approval, then creates the
 GitHub issue.
 
 **Steps:**
 
-1. Read `tmp/issues/NN-*.md` (match by prefix).
-2. Display the full content for human review. Wait for approval before continuing.
+1. List all files in `tmp/issues/` (excluding `done/`).
+   - If no drafts exist, report "No drafts found" and stop.
+   - If one draft exists, show its slug (titleized, without the hash prefix) and
+     ask for yes/no confirmation.
+   - If multiple drafts exist, present a numbered list (titleized slugs, no
+     hashes) and ask the user to select one.
+2. Display the full content of the selected draft for human review. Wait for
+   approval before continuing.
 3. On approval: `gh issue create --title "<title>" --body-file <path>`
 4. Print the issue URL and number.
 
@@ -59,10 +85,15 @@ GitHub issue.
 
 **Example:**
 
-```
-/adx:submit-issue 01
-→ Creates GitHub issue #1
-→ Prints: https://github.com/theagenticengineer/agentic-devx/issues/1
+```text
+/adx:submit-issue
+→ Drafts:
+→   1. Bootstrap Choreography
+→   2. Add Logging Framework
+→ Select draft (1-2): 1
+→ [displays full draft]
+→ Submit this issue? (y/n): y
+→ Created: https://github.com/theagenticengineer/agentic-devx/issues/1
 ```
 
 ---
@@ -78,21 +109,41 @@ it as a GitHub issue comment.
 
 1. `gh issue view N` — extract the `Branch name:` field from the issue body.
 2. Suggest `/clear` (full context clear, not compact) before continuing.
-3. Create or resume the worktree:
+3. Check if the worktree already exists at `.worktrees/<branch>` (via
+   `git worktree list`).
+4. If it does not exist, create it:
+
    ```bash
    git worktree add .worktrees/<branch> -b <branch>
    ```
-   If the worktree already exists, skip creation.
-4. `gt track` — register the branch with Graphite.
-5. Generate an implementation plan from the issue title, body, and acceptance
-   criteria.
-6. Post the plan as a GitHub issue comment:
+
+5. `gt track` — register the branch with Graphite.
+6. Generate an implementation plan from the issue title, body, and acceptance
+   criteria. Present the plan to the user for review.
+7. Iterate with the user until the plan is approved. Do not proceed until the user
+   explicitly approves.
+8. Post the approved plan as a GitHub issue comment:
+
    ```bash
    gh issue comment N --body "..."
    ```
-7. **STOP GATE:** confirm the plan comment exists on the issue before proceeding.
 
-**Output:** Worktree at `.worktrees/<branch>`, plan posted as issue comment.
+9. **STOP GATE:** verify the plan comment was posted by running
+   `gh issue view N --comments` and confirming the plan text appears. Do not
+   proceed until verified.
+10. Ask the user: "Ready to implement the plan?" If yes, execute the plan.
+11. Verify completion:
+    - All quality gates pass (commit messages, lints, tests)
+    - All deliverables are verified
+    - All acceptance criteria are satisfied
+12. Run `/adx:submit-pr`.
+
+**Output:**
+
+- Worktree at `.worktrees/<branch>`
+- Plan posted as issue comment
+- Implementation complete and verified
+- PR submitted via `/adx:submit-pr`
 
 ---
 
@@ -105,21 +156,27 @@ automatically.
 
 **Steps:**
 
-1. `gt sync` — pull latest from origin and update the stack. If the branch is
-   stacked, `gt restack` to rebase onto the updated parent.
-2. `gt create` — create the PR in Graphite (or update it if it already exists).
-3. `gt submit` — push the branch and open/update the PR on GitHub.
+1. `gt sync` — pull latest from origin and update the stack.
+2. If the branch is stacked, `gt restack` to rebase onto the updated parent.
+3. `gt submit` — push the branch and create/update the PR on GitHub. The branch is
+   already tracked (done in `/adx:start-issue`).
 4. Update the PR title:
+
    ```bash
    gh pr edit --title "Closes #N: <short description>"
    ```
-   Extract `N` from the branch name (`type/N-desc`) or commit message (`type(#N):`).
+
+   Extract `N` from the branch name (`type/N-desc`) or commit message
+   (`type(#N):`).
 5. Update the PR body with Summary and Test plan sections:
+
    ```bash
    gh pr edit --body "..."
    ```
 
-**Output:** PR URL printed to stdout.
+6. Run `/adx:review-pr`.
+
+**Output:** PR URL printed to stdout, then review started.
 
 ---
 
@@ -128,9 +185,18 @@ automatically.
 **Trigger:** `/adx:review-pr`
 
 Runs a three-layer review and posts each layer's output as a PR comment with
-accepted/dismissed reasoning. Hand off to human when all layers complete.
+accepted/dismissed reasoning. After all layers pass, verifies acceptance criteria.
+Hand off to human when complete.
 
-**Layer 1 — PAL cross-model code review:**
+**Layer 1 — Native Claude Code review:**
+
+1. Run `/review` (built-in Claude Code code review).
+2. For each suggestion, either fix it or dismiss it with evidence:
+   - Actionable → fix, amend commit, push
+   - Dismissed → explain why with reference to authoritative source
+3. Post results as a PR comment via `gh pr comment`.
+
+**Layer 2 — PAL cross-model code review:**
 
 1. Get the full diff: `gh pr diff`
 2. Run PAL codereview: `mcp__pal__codereview` with the diff as input.
@@ -139,20 +205,22 @@ accepted/dismissed reasoning. Hand off to human when all layers complete.
    - Dismissed → explain why with reference to authoritative source
 4. Post results as a PR comment via `gh pr comment`.
 
-**Layer 2 — CI review script:**
+**Layer 3 — CI review script:**
 
 1. Run: `mise run review` (calls `scripts/ci-review.sh`)
-2. Triage each suggestion (same accept/dismiss discipline as Layer 1).
-3. Post results as a PR comment.
+2. For each suggestion, either fix it or dismiss it with evidence:
+   - Actionable → fix, amend commit, push
+   - Dismissed → explain why with reference to authoritative source
+3. Post results as a PR comment via `gh pr comment`.
 
-**Layer 3 — Acceptance criteria verification:**
+**Acceptance criteria verification:**
 
 1. Fetch the issue: `gh issue view N` — extract acceptance criteria checklist.
 2. Check each criterion against the diff.
 3. Post a verification summary as a PR comment (pass/fail per criterion).
 
-**Hand off:** Report PR is ready for human merge review once all three layers are
-complete and all issues are addressed or dismissed with evidence.
+**Hand off:** Report PR is ready for human merge review once all three layers
+pass and all acceptance criteria are verified.
 
 ---
 
@@ -168,10 +236,8 @@ and updates the Graphite stack state.
 1. Identify the current branch from `git symbolic-ref --short HEAD`.
 2. `gt sync` — pull the merge commit and update the stack.
 3. `git worktree remove .worktrees/<branch>` — remove the linked worktree.
-4. `git branch -D <branch>` — delete the local branch.
-5. Optionally archive the issue draft:
-   ```bash
-   mkdir -p tmp/issues/done
-   mv tmp/issues/NN-*.md tmp/issues/done/
-   ```
+4. `git branch -d <branch>` — delete the local branch. If this fails,
+   troubleshoot: the branch content was merged, so `-d` should succeed. Do not use
+   `-D` to force-delete.
+5. Delete the issue draft from `tmp/issues/` (already on GitHub).
 6. Report completion: branch deleted, worktree removed, stack updated.
