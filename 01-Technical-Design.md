@@ -164,7 +164,7 @@ from the worktree until Phase 2 completes.
 Do not push to the remote unless a choreography step explicitly mandates it. The only
 permitted push during Phase 1 is:
 
-- **S1.2.4** — `git push --force origin HEAD:main` (creates the remote branch; required for
+- **S1.2.5** — `git push --force origin HEAD:main` (creates the remote branch; required for
   branch protection in S8)
 
 All subsequent pushes happen through `gt submit` (S11.3), after CI is configured (S8) and
@@ -183,13 +183,11 @@ that the bootstrap itself is meant to establish — do not push defensively "jus
 | 1.2 | Reset | Haiku | Reset remote to clean state | S1.1 |
 | 1.2.1 | Reset | Haiku | `git init` | S1.2 |
 | 1.2.2 | Reset | Haiku | `git remote add origin <url>` | S1.2.1 |
-| 1.2.3 | Reset | Haiku | `git commit --allow-empty -m "chore(#1): initial commit"` | S1.2.2 |
-| 1.2.4 | Reset | Haiku | `git push --force origin HEAD:main` — wipe remote history | S1.2.3 |
-| 1.3 | Init | Haiku | `git config core.hooksPath "$(pwd)/.githooks"` (absolute path) | S1.2.4 |
-| 1.4 | Init | Haiku | Create `.gitignore` (entries: `.wiki`, `tmp/`, `.worktrees`) | S1.2.4 |
-| 1.5 | Init | Haiku | `git add .gitignore` | S1.4 |
-| 1.6 | Init | Haiku | `git commit -m "chore(#1): init repository"` — initial commit required so `post-checkout` fires in S2 | S1.5 |
-| 2 | Branch naming | Sonnet 200k | Create `.githooks/post-checkout` hook | S1.6 |
+| 1.2.3 | Reset | Haiku | Create `.gitignore` (entries: `.wiki`, `tmp/`, `.worktrees`) + `git add .gitignore` | S1.2.2 |
+| 1.2.4 | Reset | Haiku | `git commit -m "chore(#1): init repository"` — initial commit required so `post-checkout` fires in S2 | S1.2.3 |
+| 1.2.5 | Reset | Haiku | `git push --force origin HEAD:main` — wipe remote history | S1.2.4 |
+| 1.3 | Init | Haiku | `git config core.hooksPath "$(pwd)/.githooks"` (absolute path) | S1.2.5 |
+| 2 | Branch naming | Sonnet 200k | Create `.githooks/post-checkout` hook | S1.2.4 |
 | 2.1 | Branch naming | Sonnet 200k | Hook enforces: worktree-only (no direct checkout) | S2 |
 | 2.2 | Branch naming | Sonnet 200k | Hook enforces: worktrees must be inside `.worktrees/` | S2 |
 | 2.3 | Branch naming | Sonnet 200k | Hook enforces: branch name matches `^(main\|(feat\|fix\|chore\|docs\|refactor\|test)/[0-9]+-[a-z0-9-]+)$` | S2 |
