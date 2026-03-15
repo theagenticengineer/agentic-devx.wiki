@@ -255,30 +255,25 @@ Test sequence:
 
 ### Known Gotchas
 
-#### ⚠️ DevContainer rebuild can destroy session history
+#### ⚠️ Session sync between host and container
 
-**Risk:** The `~/.claude/projects/` bind mount means session `.jsonl` files are shared between
-host and container. Any `postStartCommand` script that opens session files for writing (e.g. to
-rewrite fields) will truncate the shared inode if the file was hard-linked — destroying the
-original on the host simultaneously.
+Host and container see the repo at different paths, so Claude Code stores
+sessions in different encoded directories. The `postStartCommand` copies host
+sessions into the container dir with the `cwd` field rewritten so `/resume`
+finds them.
 
-**Rule: always back up session history before rebuilding the DevContainer.**
+**Back up before every rebuild:**
 
 ```bash
 cp -r ~/.claude/projects/-Users-fabio-workspace-ebooks-agentic-devx/ \
       ~/.claude/projects/-Users-fabio-workspace-ebooks-agentic-devx.bak-$(date +%Y%m%d%H%M%S)/
 ```
 
-Run this on the **host** before every container rebuild. Restore with `cp -r` if files are
-zeroed out.
+**Past incident (2026-03-15):** Hard-linked files shared inodes. Opening one
+for writing truncated both. All 24 session files wiped to 0 bytes.
 
-**Root cause of past incident (2026-03-15):** `link-claude-config.sh` used `open(dst, 'w')` on a
-file that was hard-linked to the host session file. Opening for write truncated the shared inode
-before reading was complete. All session files in both `~/.claude/projects/` directories were
-wiped to 0 bytes. Only the active session (still being written) survived.
-
-**Safe pattern:** never open session files for writing in `postStartCommand`. Hard-linking
-(read-only inode sharing) is safe. Copying requires unlinking first (`rm dst` before `cp src dst`).
+Full design, working solution, and failed approaches:
+**[[Session Sync Design|session-sync-design]]**
 
 ---
 

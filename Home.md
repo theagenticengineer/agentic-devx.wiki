@@ -76,3 +76,4 @@ The DevContainer's `devcontainer.json` references the project's `docker-compose.
 ## Documents
 
 - [[Technical Design|technical-design]] — Architecture, bootstrap choreography, component inventory
+- [[Session Sync Design|session-sync-design]] — Host ↔ container session sync: working solution, failed approaches, incident postmortem
