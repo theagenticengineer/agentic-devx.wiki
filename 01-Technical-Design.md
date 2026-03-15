@@ -156,21 +156,35 @@ from the worktree during bootstrap.
 
 | Step | Area | Model | Title | Depends on |
 |------|------|-------|-------|------------|
-| 1 | Init | Haiku | `git init` + `git remote add origin` + `git config core.hooksPath .githooks` + `.gitignore` (.wiki, tmp, .worktrees) + **initial commit** (`chore(#1): init repository`). The initial commit is required: `git checkout -b` does not trigger `post-checkout` on an empty repository (no HEAD exists), so S2's negative test would silently pass without it. After the initial commit: (1) create placeholder issue #1 on GitHub if it doesn't already exist (`gh issue create --title "Bootstrap SDLC scaffold" --body "Placeholder for bootstrap choreography"`), (2) `git push origin main` to create `main` on the remote (required for branch protection in S8). | — |
-| 2 | Branch naming | Sonnet 200k | Create post-checkout hook + negative test (invalid name → hook fires → fails → delete branch) + `git worktree add .worktrees/chore/1-bootstrap-choreography -b chore/1-bootstrap-choreography` (valid → passes). **The worktree is used for hook testing only — all commits during bootstrap go to `main` directly.** | S1 |
-| 3 | Conventional commit | Sonnet 200k | Create commit-msg hook + **C1** — commit (test: invalid msg fails, valid passes). First commit includes `.gitignore` | S2 |
-| 4 | Branch naming | Haiku | **C2** — Commit post-checkout hook | C1 |
-| 5 | Md linting | Sonnet 200k | **C3** — `.mise.toml` (**markdown tools + `[tasks.lint]`** — `markdownlint-cli2` pinned; `mise run lint` added here so the pre-commit hook and CI both call the same task) + `.markdownlint.yaml` + `.mdformat.toml` + `.githooks/pre-commit` (calls `mise run lint`). Ignores are passed as glob exclusions in the `[tasks.lint]` invocation — no `.markdownlint-cli2.yaml` needed. Run `mise trust && mise install` after file creation and before the STOP GATE test. | C2 |
-| 6 | DevContainer | Opus 200k | **C4** — `.devcontainer/devcontainer.json` + `install-tools.sh` + `link-claude-config.sh` + `check-auth.sh`. Add `[tasks.setup]` to `.mise.toml`. `postCreateCommand` runs `install-tools.sh` (ends with `mise run setup` to write absolute `core.hooksPath`). `postStartCommand` runs `link-claude-config.sh` + `check-auth.sh`. See [[DevContainer\|01A-DevContainer]] for full scripts and acceptance criteria. | C3 |
-| | DevContainer | — | **--- STOP GATE: After committing C4 to `main`, Claude must pause and tell the user: "C4 is committed on `main`. Open `agentic-devx/` (the **main repo root**, not the worktree) in VS Code → Reopen in Container. Start a new Claude session inside it, then `/resume` to continue from S7." Do NOT proceed to S7 until ALL S6 ACs pass (see S6 section). ---** | C4 |
+| 1 | Init | Haiku | `git init` + `git remote add origin` + `git config core.hooksPath .githooks` | — |
+| 1.1 | Init | Haiku | Create `.gitignore` (.wiki, tmp, .worktrees) + **initial commit** (`chore(#1): init repository`). Required: `git checkout -b` does not trigger `post-checkout` on an empty repo (no HEAD), so S2's negative test would silently pass without it. | S1 |
+| 1.2 | Init | Haiku | Create placeholder issue #1 on GitHub if it doesn't already exist: `gh issue create --title "Bootstrap SDLC scaffold" --body "Placeholder"` | S1.1 |
+| 1.3 | Init | Haiku | `git push origin main` — create `main` on the remote (required for branch protection in S8) | S1.1 |
+| 2 | Branch naming | Sonnet 200k | Create `.githooks/post-checkout` hook enforcing worktree-only, `.worktrees/` path, and branch name pattern | S1.3 |
+| 2.1 | Branch naming | Sonnet 200k | **STOP GATE** — negative tests (NC-1: direct checkout, NC-2: outside `.worktrees/`, NC-3: invalid name) | S2 |
+| 2.2 | Branch naming | Sonnet 200k | Positive test: `git worktree add .worktrees/chore/1-bootstrap-choreography -b chore/1-bootstrap-choreography`. **Worktree is for hook testing only — all commits go to `main` directly.** | S2.1 |
+| 3 | Conventional commit | Sonnet 200k | Create `.githooks/commit-msg` hook validating `type(#N): message` (message ≥ 10 chars) | S2.2 |
+| 3.1 | Conventional commit | Sonnet 200k | **STOP GATE** — negative test: invalid msg fails; positive test: valid msg passes | S3 |
+| 3.2 | Conventional commit | Sonnet 200k | **C1** — `git add .githooks/commit-msg .gitignore && git commit` | S3.1 |
+| 4 | Branch naming | Haiku | **C2** — `git add .githooks/post-checkout && git commit` | C1 |
+| 5 | Md linting | Sonnet 200k | Create `.mise.toml` (`[tools]` + `[tasks.lint]` + `[tasks.setup]`), `.markdownlint.json`, `.mdformat.toml`, `.githooks/pre-commit` (calls `mise run lint`) | C2 |
+| 5.1 | Md linting | Sonnet 200k | `mise trust && mise install` — must run before STOP GATE test | S5 |
+| 5.2 | Md linting | Sonnet 200k | **STOP GATE** — stage `.md` with line > 100 chars → commit fails; fix → commit succeeds | S5.1 |
+| 5.3 | Md linting | Sonnet 200k | **C3** — `git add .mise.toml .markdownlint.json .mdformat.toml .githooks/pre-commit && git commit` | S5.2 |
+| 6 | DevContainer | Opus 200k | **C4** — Create `.devcontainer/devcontainer.json` + `install-tools.sh` + `link-claude-config.sh` + `check-auth.sh` and commit. See [[DevContainer\|01A-DevContainer]] for full scripts. | C3 |
+| 6.1 | DevContainer | — | **STOP GATE** — open `agentic-devx/` (main repo root, not the worktree) in VS Code → Reopen in Container. `/resume` to continue from S7. Do NOT proceed until ALL S6 ACs pass. | C4 |
 | 7 | SDLC | Opus 1M | **C5** — `CLAUDE.md` + 6 skills + issue template + PR template (all md autoformatted by pre-commit). Generate each `SKILL.md` from [[SDLC Skills\|01C-SDLC-Skills]]. | C4 |
-| 8 | CI | Opus 200k | **C6** — `scripts/ci-review.sh` + three workflows + `scripts/configure-repo.sh` + add `[tasks.review]` and `[tasks.test]` to `.mise.toml` + run configure-repo (negative test: push to `main` → rejected). All CI commands are mise tasks — workflows just call `mise run <task>`. Inheriting projects extend by overriding tasks in their own `.mise.toml`. Workflow trigger: `pull_request` with **no branch filter**. Three required checks: `ci-lint` (`mise run lint`), `ci-review` (`mise run review`, runs `scripts/ci-review.sh`), `ci-tests` (`mise run test`, no-op placeholder). | C1 |
-| 8b | Branch surgery | Haiku | **Cherry-pick C1–C6 onto the feature branch and clean `main`** (see S8b section below). After this step: `main` = initial commit only; `chore/1-bootstrap-choreography` = C1–C6. | C6 |
-| 9 | SDLC | Sonnet 1M | `/adx:draft-issue chore/1-bootstrap-choreography` → `tmp/issues/01-bootstrap-choreography.md` (branch name embedded in draft) | S8b |
-| 10 | SDLC | Sonnet 200k | `/adx:submit-issue` → detects issue #1 exists from branch name → human approval → updates issue #1 (with `Branch name: chore/1-bootstrap-choreography`); then `/adx:start-issue 1` → reads branch from issue, suggests `/clear`, creates worktree `.worktrees/chore/1-bootstrap-choreography`, generates plan, posts as issue comment. **STOP GATE**: plan comment must exist on the issue before proceeding. | S9 |
-| 11 | PR | Sonnet 200k | `/adx:submit-pr` (`gt create` + `gt submit`, handles `gt sync`/`gt restack` concerns) | S10 |
-| 12 | PR | Sonnet 200k | Negative testing: failing CI → blocks merge; only squash merge available | S11 |
-| 13 | Review | Sonnet 1M | `/adx:review-pr` → 3-layer review (`/review`, PAL cross-model, CI script), each posting output + accepted/dismissed reasoning as PR comments | S12 |
+| 8 | CI | Opus 200k | **C6** — Create `scripts/ci-review.sh`, `scripts/configure-repo.sh`, three workflows (`.github/workflows/ci-lint.yml`, `ci-review.yml`, `ci-tests.yml`). Add `[tasks.review]` and `[tasks.test]` to `.mise.toml`. Commit. | C5 |
+| 8.1 | CI | Opus 200k | Run `scripts/configure-repo.sh` (squash-only merge, branch protection on `main`) | C6 |
+| 8.2 | CI | Opus 200k | **STOP GATE** — `git push origin main` → rejected with branch protection error | S8.1 |
+| 8.3 | Branch surgery | Haiku | Cherry-pick C1–C6 onto feature branch, reset `main` to initial commit (see S8b section). After: `main` = initial only; `chore/1-bootstrap-choreography` = C1–C6. | S8.2 |
+| 9 | SDLC | Sonnet 1M | `/adx:draft-issue` → synthesize issue from context → `tmp/issues/<hash>-bootstrap-choreography.md` | S8.3 |
+| 10 | SDLC | Sonnet 200k | `/adx:submit-issue` → detects issue #1 exists from branch name → human approval → updates issue #1 with full body and `Branch name: chore/1-bootstrap-choreography` | S9 |
+| 10.1 | SDLC | Sonnet 200k | `/adx:start-issue 1` → reads branch from issue, suggests `/clear`, creates worktree, generates plan, iterates with user | S10 |
+| 10.2 | SDLC | Sonnet 200k | **STOP GATE** — plan comment must exist on the issue (`gh issue view 1 --comments`) before proceeding | S10.1 |
+| 11 | PR | Sonnet 200k | `/adx:submit-pr` — `gt sync` + `gt submit`, update PR title/body via `gh pr edit` | S10.2 |
+| 12 | PR | Sonnet 200k | **STOP GATE** — negative test: failing CI → merge blocked; positive: passing CI → only squash merge available | S11 |
+| 13 | Review | Sonnet 1M | `/adx:review-pr` → 3-layer review (/review, PAL, CI script) + acceptance criteria verification, each posted as PR comment | S12 |
 
 ### Negative Test Acceptance Criteria
 
