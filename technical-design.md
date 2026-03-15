@@ -109,7 +109,7 @@ The bootstrap uses a 13-step, 6-commit choreography. Hooks are pure shell script
 | 6 | DevContainer | Opus 200k | **C4** — DevContainer (full setup/installation of dev tools). Add `[tasks.setup]` to `.mise.toml` here — `postCreateCommand` runs `mise run setup` which sets `core.hooksPath .githooks`. | C3 |
 | | DevContainer | — | **--- OPEN IN DEVCONTAINER (negative test post-checkout proves git hooks work inside the container) ---** | C4 |
 | 7 | SDLC | Opus 1M | **C5** — CLAUDE.md + 6 skills + issue template + PR template (all md autoformatted by pre-commit; negative test commit-msg) | C4 |
-| 8 | CI | Opus 200k | **C6** — `scripts/ci-review.sh` + `.github/workflows/ci-review.yml` + `scripts/configure-repo.sh` + run configure-repo (negative test: push to `main` → rejected) | C1 |
+| 8 | CI | Opus 200k | **C6** — `scripts/ci-review.sh` + `.github/workflows/ci-review.yml` + `scripts/configure-repo.sh` + run configure-repo (negative test: push to `main` → rejected). Workflow trigger: `pull_request` with **no branch filter** — fires on all PRs regardless of target branch (required for Graphite stacked PRs). Job name must be `ci-review`. Branch protection requires three status checks: `ci-review` (Gemini review, defined here), `ci-lint` (markdownlint at minimum, defined here — inheriting projects extend with app linters), and `ci-tests` (test suite, defined by the inheriting project). | C1 |
 | 9 | SDLC | Sonnet 1M | `/adx:draft-issue` → `tmp/issues/01-bootstrap-choreography.md` | S8 |
 | 10 | SDLC | Sonnet 200k | `/adx:submit-issue 01` → GitHub issue #1 (skill asks for human approval before publishing) | S9 |
 | 11 | PR | Sonnet 200k | `/adx:submit-pr` (`gt create` + `gt submit`, handles `gt sync`/`gt restack` concerns) | C6 |
