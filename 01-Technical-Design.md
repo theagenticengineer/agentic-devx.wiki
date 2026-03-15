@@ -164,8 +164,8 @@ from the worktree until Phase 2 completes.
 Do not push to the remote unless a choreography step explicitly mandates it. The only
 permitted push during Phase 1 is:
 
-- **S1.7** — `git push origin main` (creates the remote branch; required for branch protection
-  in S8)
+- **S1.2.4** — `git push --force origin HEAD:main` (creates the remote branch; required for
+  branch protection in S8)
 
 All subsequent pushes happen through `gt submit` (S11.3), after CI is configured (S8) and
 branch protection is active. Pushing `main` after C2, C3, or C4 bypasses the protection rules
@@ -189,8 +189,7 @@ that the bootstrap itself is meant to establish — do not push defensively "jus
 | 1.4 | Init | Haiku | Create `.gitignore` (entries: `.wiki`, `tmp/`, `.worktrees`) | S1.2.4 |
 | 1.5 | Init | Haiku | `git add .gitignore` | S1.4 |
 | 1.6 | Init | Haiku | `git commit -m "chore(#1): init repository"` — initial commit required so `post-checkout` fires in S2 | S1.5 |
-| 1.7 | Init | Haiku | `git push origin main` — create `main` on the remote (required for branch protection in S8) | S1.6 |
-| 2 | Branch naming | Sonnet 200k | Create `.githooks/post-checkout` hook | S1.7 |
+| 2 | Branch naming | Sonnet 200k | Create `.githooks/post-checkout` hook | S1.6 |
 | 2.1 | Branch naming | Sonnet 200k | Hook enforces: worktree-only (no direct checkout) | S2 |
 | 2.2 | Branch naming | Sonnet 200k | Hook enforces: worktrees must be inside `.worktrees/` | S2 |
 | 2.3 | Branch naming | Sonnet 200k | Hook enforces: branch name matches `^(main\|(feat\|fix\|chore\|docs\|refactor\|test)/[0-9]+-[a-z0-9-]+)$` | S2 |
