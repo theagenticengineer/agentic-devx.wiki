@@ -646,6 +646,18 @@ echo "=== NC-1 ===" && git checkout -b feat/1-test 2>&1 && echo "PASSED" || echo
 > cause, fix the implementation, and re-run all ACs for that step before proceeding to the next
 > step. Do not skip or work around failing ACs.
 
+### Push Discipline
+
+Do not push to the remote unless a choreography step explicitly mandates it. The only
+permitted pushes during Phase 1 are:
+
+- **S1.8** — `git push origin main` (creates the remote branch; required for branch protection
+  in S8)
+
+All subsequent pushes happen through `gt submit` (S11.3), after CI is configured (S8) and
+branch protection is active. Pushing `main` after C2, C3, or C4 bypasses the protection rules
+that the bootstrap itself is meant to establish — do not push defensively "just in case".
+
 ### Commit Scope Constraints
 
 Each commit must contain **only** the files listed in the Commit Summary. Do not include files
