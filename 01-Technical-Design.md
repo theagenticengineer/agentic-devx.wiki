@@ -136,19 +136,20 @@ The bootstrap uses a 13-step, 6-commit choreography. Hooks are pure shell script
 
 ### Bootstrap Commit Strategy
 
-During bootstrap, **all commits (C1–C6) land directly on `main`**. This is necessary because:
+During bootstrap, **C1–C4 land directly on `main`**. This is necessary because:
 
 1. VS Code looks for `.devcontainer/` at the root of the folder you open — not inside a worktree
 2. Linked worktrees cannot be opened in DevContainer: the worktree's `.git` pointer references a
    host path that does not exist inside the container
 
 **Phase 1 — host, before DevContainer (S1–S6):** commit C1–C4 directly on `main`.\
-**Phase 2 — inside DevContainer (S7–S8):** commit C5–C6 directly on `main`.\
-**Phase 3 — branch surgery (S8b):** cherry-pick C1–C6 onto the feature branch, reset `main` to
-the initial commit. The PR then contains exactly those 6 commits.
+**Phase 2 — branch surgery (S6.16–S6.19):** after `/resume` inside the DevContainer, cherry-pick
+C1–C4 onto the feature branch, reset `main` to initial commit, switch to worktree.\
+**Phase 3 — inside DevContainer, from worktree (S7–S8):** commit C5–C6 on the feature branch.
+The PR contains all 6 commits.
 
 The S2 worktree creation is used **only to test** the post-checkout hook. No commits are made
-from the worktree during bootstrap.
+from the worktree until Phase 2 completes.
 
 ---
 
@@ -207,8 +208,12 @@ from the worktree during bootstrap.
 | 6.12 | DevContainer | — | Verify: `claude!` alias works | S6.7 |
 | 6.13 | DevContainer | — | Verify: `/resume` lists current host session | S6.7 |
 | 6.14 | DevContainer | — | Verify: session continues end-to-end (host → container → `/resume`) | S6.13 |
-| 6.15 | DevContainer | — | `/resume` to continue from S7. Do NOT proceed until ALL S6 ACs pass. | S6.14 |
-| 7 | SDLC | Opus 1M | Create `CLAUDE.md` | C4 |
+| 6.15 | DevContainer | — | `/resume` to continue from S6.16. Do NOT proceed until ALL S6 ACs pass. | S6.14 |
+| 6.16 | Branch surgery | Haiku | Cherry-pick C1–C4 onto feature branch: `git cherry-pick <C1>..<C4>` from `chore/1-bootstrap-choreography` | S6.15 |
+| 6.17 | Branch surgery | Haiku | `git reset --hard <initial-commit-sha>` — reset `main` to initial commit | S6.16 |
+| 6.18 | Branch surgery | Haiku | Verify: `main` = initial commit only, feature branch = C1–C4 | S6.17 |
+| 6.19 | Branch surgery | Haiku | `cd .worktrees/chore/1-bootstrap-choreography` — all remaining work happens from the feature branch worktree | S6.18 |
+| 7 | SDLC | Opus 1M | Create `CLAUDE.md` | S6.19 |
 | 7.1 | SDLC | Opus 1M | Create 6 skills in `.claude/skills/adx/`. Generate from [[SDLC Skills\|01C-SDLC-Skills]]. | S7 |
 | 7.2 | SDLC | Opus 1M | Create `.github/ISSUE_TEMPLATE/issue.md` | S7 |
 | 7.3 | SDLC | Opus 1M | Create `.github/pull_request_template.md` | S7 |
@@ -224,11 +229,7 @@ from the worktree during bootstrap.
 | 8.7 | CI | Opus 200k | `git commit -m "chore(#1): add CI workflows and repo configuration"` | S8.6 |
 | 8.8 | CI | Opus 200k | Run `scripts/configure-repo.sh` (squash-only merge, branch protection on `main`) | C6 |
 | 8.9 | CI | Opus 200k | **STOP GATE** — `git push origin main` → rejected with branch protection error | S8.8 |
-| 8.10 | Branch surgery | Haiku | `git branch -f chore/1-bootstrap-choreography HEAD` | S8.9 |
-| 8.11 | Branch surgery | Haiku | `git reset --hard <initial-commit-sha>` | S8.10 |
-| 8.12 | Branch surgery | Haiku | `git worktree add .worktrees/chore/1-bootstrap-choreography chore/1-bootstrap-choreography` | S8.11 |
-| 8.13 | Branch surgery | Haiku | Verify: `main` = initial commit only, feature branch = C1–C6 | S8.12 |
-| 9 | SDLC | Sonnet 1M | `/adx:draft-issue` → synthesize issue from context → `tmp/issues/<hash>-bootstrap-choreography.md` | S8.13 |
+| 9 | SDLC | Sonnet 1M | `/adx:draft-issue` → synthesize issue from context → `tmp/issues/<hash>-bootstrap-choreography.md` | S8.9 |
 | 10 | SDLC | Sonnet 200k | `/adx:submit-issue` → detects issue #1 exists from branch name → human approval → updates issue #1 | S9 |
 | 10.1 | SDLC | Sonnet 200k | `/adx:start-issue 1` → reads branch from issue | S10 |
 | 10.2 | SDLC | Sonnet 200k | Suggest `/clear` (full context clear) | S10.1 |
@@ -425,48 +426,48 @@ the worktree directory (`.worktrees/chore/1-bootstrap-choreography`) — see the
 
 ---
 
-#### S8b — Branch surgery
+#### S6.16–S6.19 — Branch surgery
 
-After all 6 commits are on `main` and the DevContainer STOP GATEs pass, extract the commits onto
-the feature branch and reset `main` to the initial commit.
+After `/resume` inside the DevContainer and all S6 ACs pass, cherry-pick C1–C4 onto the feature
+branch and reset `main` to the initial commit. All remaining work (S7–S13) happens from the
+feature branch worktree.
 
-**Prerequisites**: all 6 commits are on `main` (`git log --oneline` shows C1–C6 above the initial
-commit).
+**Prerequisites**: C1–C4 are on `main` (`git log --oneline` shows 4 commits above the initial
+commit). DevContainer is running and all tools verified.
 
 **Steps** (run inside the DevContainer):
 
-1. Get the initial commit SHA:
+1. Cherry-pick C1–C4 onto the feature branch:
    ```bash
+   git checkout chore/1-bootstrap-choreography
+   git cherry-pick <C1-sha> <C2-sha> <C3-sha> <C4-sha>
+   ```
+2. Reset `main` to the initial commit:
+   ```bash
+   git checkout main
    INITIAL=$(git log --oneline | tail -1 | awk '{print $1}')
-   ```
-2. Move the feature branch pointer to the current `main` HEAD (no hook fires):
-   ```bash
-   git branch -f chore/1-bootstrap-choreography HEAD
-   ```
-3. Reset `main` to the initial commit (working tree loses C1–C6 files):
-   ```bash
    git reset --hard "$INITIAL"
    ```
-4. Create the worktree for the feature branch (post-checkout hook fires and must pass):
+3. Switch to the feature branch worktree:
    ```bash
-   git worktree add .worktrees/chore/1-bootstrap-choreography chore/1-bootstrap-choreography
+   cd .worktrees/chore/1-bootstrap-choreography
    ```
 
 **Verification**:
 
 ```bash
-git log --oneline                             # main: initial commit only
-git -C .worktrees/chore/1-bootstrap-choreography log --oneline  # C1–C6 + initial
-git worktree list                             # both worktrees listed
+git -C /workspaces/agentic-devx log --oneline          # main: initial commit only
+git log --oneline                                        # C1–C4 + initial
+git worktree list                                        # both worktrees listed
 ```
 
 **Positive AC** (ALL required — STOP if any fail):
 
 - [ ] `git log --oneline` on `main` shows only the initial commit
-- [ ] `git log --oneline` on `chore/1-bootstrap-choreography` shows 6 commits above initial
+- [ ] `git log --oneline` on `chore/1-bootstrap-choreography` shows C1–C4 above initial
 - [ ] Worktree at `.worktrees/chore/1-bootstrap-choreography` exists and is listed
 
-> **STOP GATE**: If any AC fails, do not proceed to S9. Verify the cherry-pick steps ran in order.
+> **STOP GATE**: If any AC fails, do not proceed to S7.
 
 ---
 
@@ -499,7 +500,7 @@ so `git` commands (including `git worktree list`) fail with `fatal: not a git re
 **Fix**: Always open `agentic-devx/` (the main repo root) in VS Code. During bootstrap, C4
 commits `.devcontainer/` directly to `main`, so the main root always has the config file.
 
-After S8b (branch surgery), `main` is reset to the initial commit and no longer has
+After S6.16–S6.19 (branch surgery), `main` is reset to the initial commit and no longer has
 `.devcontainer/` in git history — but the files remain on disk as untracked until the PR merges
 and `git checkout main` writes them back.
 
