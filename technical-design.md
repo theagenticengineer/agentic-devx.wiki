@@ -447,6 +447,24 @@ Full design, working solution, and failed approaches:
 
 ---
 
+#### ⚠️ Base image ships `python3-minimal` — stdlib modules missing
+
+The `mcr.microsoft.com/devcontainers/base:ubuntu-24.04` image includes only
+`python3-minimal`, which strips stdlib modules like `json`, `email`, `unittest`.
+`link-claude-config.sh` uses `python3 -c "import json; ..."` for history sync —
+this fails with `ModuleNotFoundError: No module named 'json'`.
+
+**Fix**: Add the Python devcontainer feature to `devcontainer.json`:
+
+```json
+"ghcr.io/devcontainers/features/python:1": { "version": "3.12" }
+```
+
+This installs a full Python with all stdlib modules, runs during image build
+(before `postCreateCommand`), and avoids bloating `install-tools.sh`.
+
+---
+
 #### `mise trust` must run immediately after mise is installed
 
 `mise trust` must be called right after installing mise and before `eval "$(mise activate bash)"`.

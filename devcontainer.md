@@ -20,6 +20,7 @@ App-specific services (PostgreSQL, Redis, etc.) are the project's responsibility
 | Claude Code | `install-tools.sh` | AI coding agent (`claude` CLI) |
 | Graphite CLI | `install-tools.sh` | Stacked PR workflow (`gt` CLI) |
 | gh CLI | devcontainer feature | GitHub API operations |
+| Python 3.12 | devcontainer feature | `link-claude-config.sh` history sync (stdlib `json`) |
 | markdownlint-cli2 | `mise install` (from `.mise.toml`) | Markdown linting |
 
 ---
@@ -74,7 +75,8 @@ postStartCommand:   .devcontainer/link-claude-config.sh && .devcontainer/check-a
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
   "features": {
     "ghcr.io/devcontainers/features/github-cli:1": {},
-    "ghcr.io/devcontainers/features/node:1": { "version": "22" }
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" },
+    "ghcr.io/devcontainers/features/python:1": { "version": "3.12" }
   },
   "initializeCommand": "mkdir -p ${localEnv:HOME}/.claude/projects ${localEnv:HOME}/.config/gh ${localEnv:HOME}/.config/graphite && [ -f ${localEnv:HOME}/.claude/container.claude.json ] || echo '{}' > ${localEnv:HOME}/.claude/container.claude.json",
   "mounts": [
