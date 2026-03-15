@@ -1,5 +1,15 @@
 # Technical Design: Agentic DevX
 
+## Repository
+
+**GitHub:** `theagenticengineer/agentic-devx`
+**Remote URL:** `https://github.com/theagenticengineer/agentic-devx.git`
+
+> All git remote operations, `gh` commands, and GitHub API calls must target this repo.
+> Never create repos in a personal account (e.g. `fabioluiz1/`) for this project.
+
+---
+
 ## Purpose
 
 Provide a complete, tech-stack agnostic development environment that gives any project the full Agentic SDLC from day one. A developer clones the project, opens it in a DevContainer-capable editor, and immediately has: agent tooling, multi-layer code review, prompt/context engineering coaching, metrics tracking, quality gates, and structured workflows.
@@ -107,7 +117,7 @@ The bootstrap uses a 13-step, 6-commit choreography. Hooks are pure shell script
 | 3 | Conventional commit | Sonnet 200k | Create commit-msg hook + **C1** — commit (test: invalid msg fails, valid passes). First commit includes `.gitignore` | S2 |
 | 4 | Branch naming | Haiku | **C2** — Commit post-checkout hook | C1 |
 | 5 | Md linting | Sonnet 200k | **C3** — `.mise.toml` (**markdown tools + `[tasks.lint]`** — `markdownlint-cli2` pinned; `mise run lint` added here so the pre-commit hook and CI both call the same task) + `.markdownlint.json` + `.mdformat.toml` + `.githooks/pre-commit` (calls `mise run lint`). Run `mise trust && mise install` after file creation and before the STOP GATE test. | C2 |
-| 6 | DevContainer | Opus 200k | **C4** — DevContainer (full setup/installation of dev tools). Add `[tasks.setup]` to `.mise.toml` here — `postCreateCommand` runs `mise run setup` which sets `core.hooksPath .githooks`. | C3 |
+| 6 | DevContainer | Opus 200k | **C4** — DevContainer (full setup/installation of dev tools). Add `[tasks.setup]` to `.mise.toml` here — `postCreateCommand` runs `mise run setup` which resolves and stores the **absolute** `core.hooksPath` (see Known Gotchas). | C3 |
 | | DevContainer | — | **--- OPEN IN DEVCONTAINER (negative test post-checkout proves git hooks work inside the container) ---** | C4 |
 | 7 | SDLC | Opus 1M | **C5** — CLAUDE.md + 6 skills + issue template + PR template (all md autoformatted by pre-commit; negative test commit-msg) | C4 |
 | 8 | CI | Opus 200k | **C6** — `scripts/ci-review.sh` + three workflows + `scripts/configure-repo.sh` + add `[tasks.review]` and `[tasks.test]` to `.mise.toml` + run configure-repo (negative test: push to `main` → rejected). All CI commands are mise tasks — workflows just call `mise run <task>`. Inheriting projects extend by overriding tasks in their own `.mise.toml`. Workflow trigger: `pull_request` with **no branch filter**. Three required checks: `ci-lint` (`mise run lint`), `ci-review` (`mise run review`, runs `scripts/ci-review.sh`), `ci-tests` (`mise run test`, no-op placeholder). | C1 |
@@ -243,6 +253,78 @@ Test sequence:
 
 ---
 
+### Known Gotchas
+
+#### `core.hooksPath` and linked worktrees
+
+Git resolves a relative `core.hooksPath` relative to each worktree's own top-level directory
+(`git rev-parse --show-toplevel`). In a linked worktree, `--show-toplevel` returns the worktree
+path (e.g. `.worktrees/chore/1-bootstrap-choreography`), not the main repo root. Since `.githooks/`
+only exists in the main repo, hooks are silently skipped in all linked worktrees when a relative
+path is stored.
+
+**Symptom**: `git commit --allow-empty -m "bad message"` exits 0 from inside a worktree.
+
+**Fix**: store the absolute path. `mise run setup` does this at runtime:
+
+```bash
+REPO_ROOT=$(git worktree list --porcelain | awk 'NR==1{print $2}')
+git config core.hooksPath "$REPO_ROOT/.githooks"
+```
+
+`git worktree list --porcelain | awk 'NR==1{print $2}'` always returns the main worktree path
+regardless of where the command is run. The resulting absolute path is written into `.git/config`,
+which is shared by all worktrees via `GIT_COMMON_DIR`.
+
+Run after `git init` (S1) and again inside the DevContainer (`postCreateCommand` → `mise run setup`).
+
+---
+
+#### `git rev-parse --show-toplevel` is worktree-relative
+
+Inside a linked worktree, `git rev-parse --show-toplevel` returns the **worktree** directory, not
+the main repo root. Any hook or script that needs the main repo root must use:
+
+```bash
+MAIN_ROOT=$(git worktree list --porcelain | awk 'NR==1{print $2}')
+```
+
+The `post-checkout` hook uses this pattern for rule enforcement and self-cleanup.
+
+---
+
+### Negative Test Execution Discipline
+
+When running STOP GATE negative tests:
+
+1. **Run each test as a separate command** — do not chain NC-1, NC-2, NC-3 into a single shell
+   one-liner with `&&` or `;`. Each test must be its own command so its output and exit code are
+   independently visible.
+
+2. **Do not add label prefixes** — do not prepend `echo "=== NC-1 ==="` before commands. The
+   command itself is the label. Prefixes clutter the output and obscure whether the hook message
+   or the echo fired.
+
+3. **Do not collapse output** — show raw stdout + stderr so pass/fail is unambiguous. The hook
+   error message, the branch deletion confirmation, and the exit code must all be visible.
+
+4. **Always print exit code** — append `; echo "exit: $?"` to each test command. A hook that fires
+   but exits 0 is a silent failure.
+
+**Correct pattern**:
+
+```bash
+git checkout -b feat/1-test 2>&1; echo "exit: $?"
+```
+
+**Incorrect pattern**:
+
+```bash
+echo "=== NC-1 ===" && git checkout -b feat/1-test 2>&1 && echo "PASSED" || echo "FAILED"
+```
+
+---
+
 ### Orchestration Rule
 
 > At each STOP GATE: if a negative or positive test AC fails, stop execution, diagnose the root
@@ -287,7 +369,20 @@ C6: scripts/ci-review.sh + scripts/configure-repo.sh
 ### Key Properties
 
 - **Hooks first, no dependencies**: Post-checkout and commit-msg hooks are pure shell scripts with zero deps — they go first
-- **No manual `core.hooksPath`**: Set during `git init` (S1) before any checkout; also set inside the DevContainer via `mise run setup`
+- **`core.hooksPath` must be an absolute path**: Git resolves a relative `core.hooksPath` relative
+  to each worktree's own top-level directory, not the main repo root. Since `.githooks/` only lives
+  in the main repo, all linked worktrees silently skip hooks when a relative path is stored. Fix:
+  `mise run setup` resolves the main repo root at runtime and writes the absolute path into
+  `.git/config` (shared by all worktrees via `GIT_COMMON_DIR`):
+  ```toml
+  [tasks.setup]
+  description = "Configure git hooks path (run once after clone or devcontainer start)"
+  run = """
+  REPO_ROOT=$(git worktree list --porcelain | awk 'NR==1{print $2}')
+  git config core.hooksPath "$REPO_ROOT/.githooks"
+  """
+  ```
+  S1 also runs this immediately after `git init` so hooks fire before the first worktree is created.
 - **C3 scope**: `.mise.toml` at C3 contains `[tools]` + `[tasks.lint]`. `[tasks.setup]` goes in C4.
   `[tasks.review]` and `[tasks.test]` go in C6. The pre-commit hook calls `mise run lint` — same
   task that CI calls — so local and CI linting are always identical.
