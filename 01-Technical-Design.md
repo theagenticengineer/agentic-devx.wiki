@@ -253,6 +253,12 @@ from the worktree until Phase 2 completes.
 | 13.2 | Review | Sonnet 1M | Layer 3: `mise run review` (CI review script) → fix or dismiss → post PR comment | S13.1 |
 | 13.3 | Review | Sonnet 1M | Acceptance criteria verification: `gh issue view 1` → check each AC → post summary as PR comment | S13.2 |
 | 13.4 | Review | Sonnet 1M | Hand off to human for merge | S13.3 |
+| 14 | Cleanup | Haiku | `/adx:post-merge` — after human merges the PR | S13.4 |
+| 14.1 | Cleanup | Haiku | `gt sync` — pull the merge commit and update the stack | S14 |
+| 14.2 | Cleanup | Haiku | `git worktree remove .worktrees/chore/1-bootstrap-choreography` | S14.1 |
+| 14.3 | Cleanup | Haiku | `git branch -d chore/1-bootstrap-choreography` | S14.2 |
+| 14.4 | Cleanup | Haiku | Delete issue draft from `tmp/issues/` | S14.3 |
+| 14.5 | Cleanup | Haiku | Report completion: branch deleted, worktree removed, stack updated | S14.4 |
 
 ### Negative Test Acceptance Criteria
 
