@@ -296,9 +296,11 @@ C6: scripts/ci-review.sh + scripts/configure-repo.sh
 - **Markdown tooling before any `.md` files**: Linting installed at C3 so C5 (all markdown) is validated on commit
 - **Single SDLC commit (C5)**: CLAUDE.md + all 6 skills + templates in one commit — they form a coherent unit covering the full SDLC
 - **Issue workflow split**: `/adx:draft-issue` (synthesis → `tmp/issues/NN.md`) + `/adx:submit-issue` (human approval → GitHub)
-- **`/adx:start-issue`** — creates worktree (`git worktree add .worktrees/<type>-<N>-<slug> -b <type>/<N>-<slug>`),
-  runs `gt track`, then generates an implementation plan and posts it as a comment on the GitHub
-  issue. **STOP GATE**: plan comment must exist on the issue before proceeding to implementation.
+- **`/adx:start-issue <N>`** — required arg: issue number. Steps: (1) fetch issue from GitHub
+  (`gh issue view <N>`) to read title, body, and ACs; (2) suggest clearing context (`/clear`) —
+  not compact — for a clean slate before implementation; (3) create worktree + run `gt track`;
+  (4) generate implementation plan derived from issue contents; (5) post plan as GitHub issue
+  comment. **STOP GATE**: plan comment must exist on the issue before proceeding.
 - **`/adx:submit-pr`** encapsulates Graphite workflow (`gt create` + `gt submit`, handles `gt sync`/`gt restack`)
 - **Negative testing**: Steps 2, 3, 7, 8, and 12 include deliberate failure tests to validate hooks, repo settings, and CI enforcement
 - **6 skills**: `draft-issue`, `submit-issue`, `start-issue`, `submit-pr`, `review-pr`, `post-merge`
