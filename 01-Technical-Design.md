@@ -92,7 +92,7 @@ Delivers the complete SDLC scaffold in a single PR via a 13-step, 6-commit chore
 - **`.githooks/`** — native git hooks (post-checkout, commit-msg, pre-commit). No lefthook, no commitlint. Pure shell scripts with zero dependencies.
 - **Branch naming** — `type/issue-N-desc` validated on checkout via `.githooks/post-checkout`
 - **Commit format** — `type(#N): message` validated via `.githooks/commit-msg` (shell script)
-- **`.mise.toml`** — grows across commits: C3 adds tools + `lint` task, C4 adds `setup` task,
+- **`.mise.toml`** — grows across commits: C3 adds tools + `lint` + `setup` tasks,
   C6 adds `review` and `test` tasks; inheriting projects extend by adding tasks to their own `.mise.toml`
 - **DevContainer** — mise, Claude Code, Graphite CLI, gh CLI. See [[DevContainer|01A-DevContainer]].
 - **markdownlint + mdformat** — markdown quality gates (100 char/line)
@@ -202,18 +202,18 @@ IMPORTANT: Enter plan mode before start orchestrating the choreography below.
 | 3.1 | Conventional commit | Sonnet 200k | **STOP GATE** — `git commit --allow-empty -m "bad"` → exit 1, "Invalid commit message" | S3 |
 | 3.2 | Conventional commit | Sonnet 200k | **STOP GATE** — no new commit in `git log --oneline` | S3.1 |
 | 3.3 | Conventional commit | Sonnet 200k | **C1** — `git add .githooks/commit-msg` | S3.2 |
-| 3.4 | Conventional commit | Sonnet 200k | `git commit -m "chore(#1): add commit-msg hook and gitignore"` | S3.3 |
+| 3.4 | Conventional commit | Sonnet 200k | `git commit -m "chore(#1): add commit-msg hook"` | S3.3 |
 | 4 | Branch naming | Haiku | **C2** — `git add .githooks/post-checkout` | C1 |
 | 4.1 | Branch naming | Haiku | `git commit -m "chore(#1): add post-checkout branch naming hook"` | S4 |
-| 5 | Md linting | Sonnet 200k | Create `.mise.toml` — `[tools]` (markdownlint-cli2 pinned) + `[tasks.lint]` + `[tasks.setup]` | C2 |
-| 5.1 | Md linting | Sonnet 200k | Create `.markdownlint.json` (line-length 100) | S5 |
+| 5 | Md linting | Sonnet 200k | Create `.mise.toml` — `[tools]` (markdownlint-cli2 pinned) + `[tasks.lint]` + `[tasks.setup]` (setup configures git hooks path) | C2 |
+| 5.1 | Md linting | Sonnet 200k | Create `.markdownlint.yaml` (line-length 100) | S5 |
 | 5.2 | Md linting | Sonnet 200k | Create `.mdformat.toml` (wrap 100) | S5 |
 | 5.3 | Md linting | Sonnet 200k | Create `.githooks/pre-commit` (calls `mise run lint`) | S5 |
 | 5.4 | Md linting | Sonnet 200k | `mise trust && mise install` | S5.3 |
 | 5.5 | Md linting | Sonnet 200k | Verify: `mise exec -- markdownlint-cli2 --version` prints a version | S5.4 |
 | 5.6 | Md linting | Sonnet 200k | **STOP GATE** — stage `.md` with line > 100 chars → `git commit` exits 1 with lint error | S5.5 |
 | 5.7 | Md linting | Sonnet 200k | **STOP GATE** — fix the line → `git commit` succeeds | S5.6 |
-| 5.8 | Md linting | Sonnet 200k | **C3** — `git add .mise.toml .markdownlint.json .mdformat.toml .githooks/pre-commit` | S5.7 |
+| 5.8 | Md linting | Sonnet 200k | **C3** — `git add .mise.toml .markdownlint.yaml .mdformat.toml .githooks/pre-commit` | S5.7 |
 | 5.9 | Md linting | Sonnet 200k | `git commit -m "chore(#1): add markdown linting and pre-commit hook"` | S5.8 |
 | 6 | DevContainer | Opus 200k | Setup DevContainer — see [[DevContainer\|01A-DevContainer]] for exact script contents | C3 |
 | 6.1 | DevContainer | Opus 200k | Create `.devcontainer/devcontainer.json` | S6 |
@@ -333,7 +333,7 @@ Test sequence:
 Test sequence:
 
 1. `git commit --allow-empty -m "bad commit message"` — must fail
-2. `git commit -m "chore(#1): add commit-msg hook and gitignore"` — must succeed
+2. `git commit -m "chore(#1): add commit-msg hook"` — must succeed
 
 **Negative AC** (ALL required — STOP if any fail):
 
@@ -547,7 +547,7 @@ cp -r ~/.claude/projects/-Users-fabio-workspace-ebooks-agentic-devx/ \
       ~/.claude/projects/-Users-fabio-workspace-ebooks-agentic-devx.bak-$(date +%Y%m%d%H%M%S)/
 ```
 
-Full design: **[[DevContainer — Session Sync|01A-DevContainer#session-sync-design]]**
+Troubleshooting: **[[DevContainer Session Troubleshooting|01B-DevContainer-Session-Troubleshooting]]**
 
 ---
 
@@ -670,16 +670,16 @@ from adjacent commits, even if they already exist on disk.
 
 | Commit | Exact file set |
 |--------|---------------|
-| C1 | `.githooks/commit-msg`, `.gitignore` |
+| C1 | `.githooks/commit-msg` |
 | C2 | `.githooks/post-checkout` |
 | C3 | `.mise.toml`, `.markdownlint.yaml`, `.mdformat.toml`, `.githooks/pre-commit` |
 | C4 | `.devcontainer/devcontainer.json` (and any helper scripts) |
 | C5 | `CLAUDE.md`, `.github/ISSUE_TEMPLATE/issue.md`, `.github/pull_request_template.md`, all six `SKILL.md` files |
-| C6 | `scripts/ci-review.sh`, `scripts/configure-repo.sh`, `.github/workflows/ci-review.yml`, `.github/workflows/ci-lint.yml`, `.github/workflows/ci-tests.yml` (no-op placeholder) |
+| C6 | `scripts/ci-review.sh`, `scripts/configure-repo.sh`, `.github/workflows/ci-review.yml`, `.github/workflows/ci-lint.yml`, `.github/workflows/ci-tests.yml` (no-op placeholder), `.mise.toml` |
 
-**C3 specifically**: `.mise.toml` contains `[tools]` + `[tasks.lint]` only. `[tasks.setup]` is NOT
-part of C3 — added in C4 (DevContainer). `[tasks.review]` and `[tasks.test]` are NOT part of C3 —
-added in C6 (CI). Do not merge these concerns across commits.
+**C3 specifically**: `.mise.toml` contains `[tools]` + `[tasks.lint]` + `[tasks.setup]`. `[tasks.setup]`
+configures the git hooks path (absolute path, works from any worktree). `[tasks.review]` and
+`[tasks.test]` are NOT part of C3 — added in C6 (CI). Do not merge these concerns across commits.
 
 **`.gitignore` directory patterns**: Entries `tmp/`, `.wiki`, `.worktrees` must match directories.
 Test with `git status` after creation — none of these paths should appear as untracked.
@@ -687,7 +687,7 @@ Test with `git status` after creation — none of these paths should appear as u
 ### Commit Summary
 
 ```
-C1: .githooks/commit-msg + .gitignore
+C1: .githooks/commit-msg
 C2: .githooks/post-checkout
 C3: .mise.toml + .markdownlint.yaml + .mdformat.toml + .githooks/pre-commit
 C4: .devcontainer/*
@@ -696,6 +696,7 @@ C6: scripts/ci-review.sh + scripts/configure-repo.sh
     + .github/workflows/ci-review.yml
     + .github/workflows/ci-lint.yml
     + .github/workflows/ci-tests.yml (no-op placeholder)
+    + .mise.toml
 ```
 
 ### Key Properties
@@ -715,7 +716,7 @@ C6: scripts/ci-review.sh + scripts/configure-repo.sh
   """
   ```
   S1 also runs this immediately after `git init` so hooks fire before the first worktree is created.
-- **C3 scope**: `.mise.toml` at C3 contains `[tools]` + `[tasks.lint]`. `[tasks.setup]` goes in C4.
+- **C3 scope**: `.mise.toml` at C3 contains `[tools]` + `[tasks.lint]` + `[tasks.setup]`.
   `[tasks.review]` and `[tasks.test]` go in C6. The pre-commit hook calls `mise run lint` — same
   task that CI calls — so local and CI linting are always identical. `[tasks.lint]` invokes the CLI
   with `--config .markdownlint.yaml` and glob exclusions; no `.markdownlint-cli2.yaml` file.
@@ -789,5 +790,6 @@ C6: scripts/ci-review.sh + scripts/configure-repo.sh
 
 ## Reference Documentation
 
-- [[DevContainer|01A-DevContainer]] — scripts, mounts, tool inventory, session sync, acceptance criteria
+- [[DevContainer|01A-DevContainer]] — scripts, mounts, tool inventory, acceptance criteria
+- [[DevContainer Session Troubleshooting|01B-DevContainer-Session-Troubleshooting]] — session sync failure modes and alternatives
 - [[SDLC Skills|01C-SDLC-Skills]] — `/adx:draft-issue` through `/adx:post-merge`
