@@ -49,7 +49,8 @@ Delivers the complete SDLC scaffold in a single PR via a 13-step, 6-commit chore
 - **`.githooks/`** — native git hooks (post-checkout, commit-msg, pre-commit). No lefthook, no commitlint. Pure shell scripts with zero dependencies.
 - **Branch naming** — `type/issue-N-desc` validated on checkout via `.githooks/post-checkout`
 - **Commit format** — `type(#N): message` validated via `.githooks/commit-msg` (shell script)
-- **`.mise.toml`** — md linting/formatting tools, `setup` task sets `core.hooksPath`
+- **`.mise.toml`** — grows across commits: C3 adds tools + `lint` task, C4 adds `setup` task,
+  C6 adds `review` and `test` tasks; inheriting projects extend by adding tasks to their own `.mise.toml`
 - **DevContainer** — mise, Claude Code, Graphite CLI, gh CLI (runs `mise run setup` during build)
 - **markdownlint + mdformat** — markdown quality gates (100 char/line)
 - **CLAUDE.md** — base constitution with enforceable rules
@@ -105,11 +106,11 @@ The bootstrap uses a 13-step, 6-commit choreography. Hooks are pure shell script
 | 2 | Branch naming | Sonnet 200k | Create post-checkout hook + negative test (invalid name → hook fires → fails → delete branch) + checkout `chore/1-bootstrap-choreography` (valid → passes) | S1 |
 | 3 | Conventional commit | Sonnet 200k | Create commit-msg hook + **C1** — commit (test: invalid msg fails, valid passes). First commit includes `.gitignore` | S2 |
 | 4 | Branch naming | Haiku | **C2** — Commit post-checkout hook | C1 |
-| 5 | Md linting | Sonnet 200k | **C3** — `.mise.toml` (**markdown tools only** — `markdownlint-cli2` pinned, no `[tasks.setup]`) + `.markdownlint.json` + `.mdformat.toml` + `.githooks/pre-commit`. Run `mise trust && mise install` after file creation and before the STOP GATE test. | C2 |
+| 5 | Md linting | Sonnet 200k | **C3** — `.mise.toml` (**markdown tools + `[tasks.lint]`** — `markdownlint-cli2` pinned; `mise run lint` added here so the pre-commit hook and CI both call the same task) + `.markdownlint.json` + `.mdformat.toml` + `.githooks/pre-commit` (calls `mise run lint`). Run `mise trust && mise install` after file creation and before the STOP GATE test. | C2 |
 | 6 | DevContainer | Opus 200k | **C4** — DevContainer (full setup/installation of dev tools). Add `[tasks.setup]` to `.mise.toml` here — `postCreateCommand` runs `mise run setup` which sets `core.hooksPath .githooks`. | C3 |
 | | DevContainer | — | **--- OPEN IN DEVCONTAINER (negative test post-checkout proves git hooks work inside the container) ---** | C4 |
 | 7 | SDLC | Opus 1M | **C5** — CLAUDE.md + 6 skills + issue template + PR template (all md autoformatted by pre-commit; negative test commit-msg) | C4 |
-| 8 | CI | Opus 200k | **C6** — `scripts/ci-review.sh` + `.github/workflows/ci-review.yml` + `scripts/configure-repo.sh` + run configure-repo (negative test: push to `main` → rejected). Workflow trigger: `pull_request` with **no branch filter** — fires on all PRs regardless of target branch (required for Graphite stacked PRs). Job name must be `ci-review`. Branch protection requires three status checks: `ci-review` (Gemini review, defined here), `ci-lint` (markdownlint at minimum, defined here — inheriting projects extend with app linters), and `ci-tests` (placeholder no-op workflow defined here — inheriting projects replace with real test runners). | C1 |
+| 8 | CI | Opus 200k | **C6** — `scripts/ci-review.sh` + three workflows + `scripts/configure-repo.sh` + add `[tasks.review]` and `[tasks.test]` to `.mise.toml` + run configure-repo (negative test: push to `main` → rejected). All CI commands are mise tasks — workflows just call `mise run <task>`. Inheriting projects extend by overriding tasks in their own `.mise.toml`. Workflow trigger: `pull_request` with **no branch filter**. Three required checks: `ci-lint` (`mise run lint`), `ci-review` (`mise run review`, runs `scripts/ci-review.sh`), `ci-tests` (`mise run test`, no-op placeholder). | C1 |
 | 9 | SDLC | Sonnet 1M | `/adx:draft-issue` → `tmp/issues/01-bootstrap-choreography.md` | S8 |
 | 10 | SDLC | Sonnet 200k | `/adx:submit-issue 01` → GitHub issue #1 (skill asks for human approval before publishing) | S9 |
 | 11 | PR | Sonnet 200k | `/adx:submit-pr` (`gt create` + `gt submit`, handles `gt sync`/`gt restack` concerns) | C6 |
@@ -260,9 +261,9 @@ from adjacent commits, even if they already exist on disk.
 | C5 | `CLAUDE.md`, `.github/ISSUE_TEMPLATE/issue.md`, `.github/pull_request_template.md`, all six `SKILL.md` files |
 | C6 | `scripts/ci-review.sh`, `scripts/configure-repo.sh`, `.github/workflows/ci-review.yml`, `.github/workflows/ci-lint.yml`, `.github/workflows/ci-tests.yml` (no-op placeholder) |
 
-**C3 specifically**: `.mise.toml` contains `[tools]` only. The `[tasks.setup]` block is NOT part
-of C3 — it is added to `.mise.toml` as part of C4 (DevContainer). Mixing them produces a
-misleading commit that couples markdown tooling with DevContainer setup.
+**C3 specifically**: `.mise.toml` contains `[tools]` + `[tasks.lint]` only. `[tasks.setup]` is NOT
+part of C3 — added in C4 (DevContainer). `[tasks.review]` and `[tasks.test]` are NOT part of C3 —
+added in C6 (CI). Do not merge these concerns across commits.
 
 **`.gitignore` directory patterns**: Entries `tmp/`, `.wiki`, `.worktrees` must match directories.
 Test with `git status` after creation — none of these paths should appear as untracked.
@@ -285,7 +286,12 @@ C6: scripts/ci-review.sh + scripts/configure-repo.sh
 
 - **Hooks first, no dependencies**: Post-checkout and commit-msg hooks are pure shell scripts with zero deps — they go first
 - **No manual `core.hooksPath`**: Set during `git init` (S1) before any checkout; also set inside the DevContainer via `mise run setup`
-- **C3 scope is markdown-only**: `.mise.toml` at C3 contains `[tools]` only (`markdownlint-cli2`). The `[tasks.setup]` entry (`git config core.hooksPath .githooks`) is added to `.mise.toml` as part of C4 (DevContainer), not C3. Do not merge these concerns.
+- **C3 scope**: `.mise.toml` at C3 contains `[tools]` + `[tasks.lint]`. `[tasks.setup]` goes in C4.
+  `[tasks.review]` and `[tasks.test]` go in C6. The pre-commit hook calls `mise run lint` — same
+  task that CI calls — so local and CI linting are always identical.
+- **mise as extension point**: Inheriting projects override tasks by adding their own `[tasks.lint]`,
+  `[tasks.test]`, etc. in their `.mise.toml`. The CI workflows never change — they always call
+  `mise run lint`, `mise run review`, `mise run test`.
 - **mise trust before STOP GATE**: After creating `.mise.toml`, run `mise trust && mise install` on the host before testing the pre-commit hook. Without trust, mise refuses to exec the linter and the hook silently fails with a misleading error.
 - **Markdown tooling before any `.md` files**: Linting installed at C3 so C5 (all markdown) is validated on commit
 - **Single SDLC commit (C5)**: CLAUDE.md + all 6 skills + templates in one commit — they form a coherent unit covering the full SDLC
