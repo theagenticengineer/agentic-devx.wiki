@@ -172,7 +172,8 @@ from the worktree during bootstrap.
 | 2.5 | Branch naming | Sonnet 200k | **STOP GATE** — NC-1: `git checkout -b feat/1-test` → exit 1, "Direct branch checkout is not allowed" | S2.4 |
 | 2.6 | Branch naming | Sonnet 200k | **STOP GATE** — NC-2: `git worktree add /tmp/wt -b feat/1-test` → exit 1, "Worktrees must be created inside .worktrees/" | S2.4 |
 | 2.7 | Branch naming | Sonnet 200k | **STOP GATE** — NC-3: `git worktree add .worktrees/x -b bad_name` → exit 1, "Invalid branch name" | S2.4 |
-| 2.8 | Branch naming | Sonnet 200k | Positive test: `git worktree add .worktrees/chore/1-bootstrap-choreography -b chore/1-bootstrap-choreography` → exit 0. **Worktree is for hook testing only — all commits go to `main` directly.** | S2.7 |
+| 2.8 | Branch naming | Sonnet 200k | Positive test: `git worktree add .worktrees/chore/1-bootstrap-choreography -b chore/1-bootstrap-choreography` → exit 0 | S2.7 |
+| 2.9 | Branch naming | — | **Worktree is for hook testing only** — all commits go to `main` directly, until DevContainer is ready. The worktree will rebase the main commits and clear the main commits when the session is resumed inside the DevContainer. | S2.8 |
 | 3 | Conventional commit | Sonnet 200k | Create `.githooks/commit-msg` hook validating `type(#N): message` (message ≥ 10 chars) | S2.8 |
 | 3.1 | Conventional commit | Sonnet 200k | **STOP GATE** — `git commit --allow-empty -m "bad"` → exit 1, "Invalid commit message" | S3 |
 | 3.2 | Conventional commit | Sonnet 200k | **STOP GATE** — no new commit in `git log --oneline` | S3.1 |
