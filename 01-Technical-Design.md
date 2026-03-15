@@ -170,10 +170,13 @@ that the bootstrap itself is meant to establish — do not push defensively "jus
 | Step | Area | Model | Title | Depends on |
 |------|------|-------|-------|------------|
 | 1 | Init | Haiku | Initial setup | — |
-| 1.1 | Init | Haiku | `git init` | — |
-| 1.2 | Init | Haiku | `git remote add origin <url>` | S1.1 |
-| 1.3 | Init | Haiku | `git config core.hooksPath "$(pwd)/.githooks"` (absolute path) | S1.1 |
-| 1.4 | Init | Haiku | Create `.gitignore` (entries: `.wiki`, `tmp/`, `.worktrees`) | S1.1 |
+| 1.0 | Reset | Haiku | Reset remote to clean state | — |
+| 1.0.1 | Reset | Haiku | `git init` | S1.0 |
+| 1.0.2 | Reset | Haiku | `git remote add origin <url>` | S1.0.1 |
+| 1.0.3 | Reset | Haiku | `git commit --allow-empty -m "chore: reset"` | S1.0.2 |
+| 1.0.4 | Reset | Haiku | `git push --force origin HEAD:main` — wipe remote history | S1.0.3 |
+| 1.3 | Init | Haiku | `git config core.hooksPath "$(pwd)/.githooks"` (absolute path) | S1.0.4 |
+| 1.4 | Init | Haiku | Create `.gitignore` (entries: `.wiki`, `tmp/`, `.worktrees`) | S1.0.4 |
 | 1.5 | Init | Haiku | `git add .gitignore` | S1.4 |
 | 1.6 | Init | Haiku | `git commit -m "chore(#1): init repository"` — initial commit required so `post-checkout` fires in S2 | S1.5 |
 | 1.7 | Init | Haiku | Create placeholder issue #1 if it doesn't exist: `gh issue create --title "Bootstrap SDLC scaffold" --body "Placeholder"` | S1.6 |
