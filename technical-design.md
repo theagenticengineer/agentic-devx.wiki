@@ -161,7 +161,7 @@ from the worktree during bootstrap.
 | 2 | Branch naming | Sonnet 200k | Create post-checkout hook + negative test (invalid name → hook fires → fails → delete branch) + `git worktree add .worktrees/chore/1-bootstrap-choreography -b chore/1-bootstrap-choreography` (valid → passes). **The worktree is used for hook testing only — all commits during bootstrap go to `main` directly.** | S1 |
 | 3 | Conventional commit | Sonnet 200k | Create commit-msg hook + **C1** — commit (test: invalid msg fails, valid passes). First commit includes `.gitignore` | S2 |
 | 4 | Branch naming | Haiku | **C2** — Commit post-checkout hook | C1 |
-| 5 | Md linting | Sonnet 200k | **C3** — `.mise.toml` (**markdown tools + `[tasks.lint]`** — `markdownlint-cli2` pinned; `mise run lint` added here so the pre-commit hook and CI both call the same task) + `.markdownlint.json` + `.mdformat.toml` + `.githooks/pre-commit` (calls `mise run lint`). Run `mise trust && mise install` after file creation and before the STOP GATE test. | C2 |
+| 5 | Md linting | Sonnet 200k | **C3** — `.mise.toml` (**markdown tools + `[tasks.lint]`** — `markdownlint-cli2` pinned; `mise run lint` added here so the pre-commit hook and CI both call the same task) + `.markdownlint.yaml` + `.mdformat.toml` + `.githooks/pre-commit` (calls `mise run lint`). Run `mise trust && mise install` after file creation and before the STOP GATE test. | C2 |
 | 6 | DevContainer | Opus 200k | **C4** — `.devcontainer/devcontainer.json` + `install-tools.sh` + `link-claude-config.sh` + `check-auth.sh`. Add `[tasks.setup]` to `.mise.toml`. `postCreateCommand` runs `install-tools.sh` (ends with `mise run setup` to write absolute `core.hooksPath`). `postStartCommand` runs `link-claude-config.sh` + `check-auth.sh`. See [[DevContainer\|devcontainer]] for full scripts and acceptance criteria. | C3 |
 | | DevContainer | — | **--- STOP GATE: After committing C4 to `main`, Claude must pause and tell the user: "C4 is committed on `main`. Open `agentic-devx/` (the **main repo root**, not the worktree) in VS Code → Reopen in Container. Start a new Claude session inside it, then `/resume` to continue from S7." Do NOT proceed to S7 until ALL S6 ACs pass (see S6 section). ---** | C4 |
 | 7 | SDLC | Opus 1M | **C5** — `CLAUDE.md` + 6 skills + issue template + PR template (all md autoformatted by pre-commit). Generate each `SKILL.md` from [[SDLC Skills\|sdlc-skills]]. | C4 |
@@ -243,6 +243,27 @@ Test sequence:
 ---
 
 #### S5 — Pre-commit markdown linting
+
+**`.markdownlint.yaml` required structure:**
+
+```yaml
+default: true
+
+MD013:
+  line_length: 100
+  heading_line_length: 100
+  code_block_line_length: 100
+
+# --- Disabled rules ---
+# Add disabled here, with a comment explaining why the rule needed to be disabled.
+
+# MD033: inline HTML is used in wiki-style links and badge images
+MD033: false
+
+# MD041: first line need not be h1 — skills and templates open with a purpose line,
+# not a document title
+MD041: false
+```
 
 **Prerequisites** (MUST run before the test sequence — mise won't exec the linter without this):
 
@@ -510,7 +531,7 @@ from adjacent commits, even if they already exist on disk.
 |--------|---------------|
 | C1 | `.githooks/commit-msg`, `.gitignore` |
 | C2 | `.githooks/post-checkout` |
-| C3 | `.mise.toml`, `.markdownlint.json`, `.mdformat.toml`, `.githooks/pre-commit` |
+| C3 | `.mise.toml`, `.markdownlint.yaml`, `.mdformat.toml`, `.githooks/pre-commit` |
 | C4 | `.devcontainer/devcontainer.json` (and any helper scripts) |
 | C5 | `CLAUDE.md`, `.github/ISSUE_TEMPLATE/issue.md`, `.github/pull_request_template.md`, all six `SKILL.md` files |
 | C6 | `scripts/ci-review.sh`, `scripts/configure-repo.sh`, `.github/workflows/ci-review.yml`, `.github/workflows/ci-lint.yml`, `.github/workflows/ci-tests.yml` (no-op placeholder) |
@@ -527,7 +548,7 @@ Test with `git status` after creation — none of these paths should appear as u
 ```
 C1: .githooks/commit-msg + .gitignore
 C2: .githooks/post-checkout
-C3: .mise.toml + .markdownlint.json + .mdformat.toml + .githooks/pre-commit
+C3: .mise.toml + .markdownlint.yaml + .mdformat.toml + .githooks/pre-commit
 C4: .devcontainer/*
 C5: CLAUDE.md + 6 skills + issue template + PR template
 C6: scripts/ci-review.sh + scripts/configure-repo.sh
