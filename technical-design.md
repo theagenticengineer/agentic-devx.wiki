@@ -6,7 +6,6 @@
 **Remote URL:** `https://github.com/theagenticengineer/agentic-devx.git`
 
 > All git remote operations, `gh` commands, and GitHub API calls must target this repo.
-> Never create repos in a personal account (e.g. `fabioluiz1/`) for this project.
 
 ---
 
