@@ -11,6 +11,31 @@ claude "plan bootstrap of @.wiki/technical-design.md"
 
 ---
 
+## Agent Scope
+
+This document and the three wiki files it references are the **complete and sufficient context**
+for planning and executing any work described here. No other files, codebases, URLs, or external
+context are needed or permitted.
+
+**Allowed context** (read these; read nothing else):
+
+- `.wiki/technical-design.md` — this file
+- `.wiki/devcontainer.md` — referenced by [[DevContainer|devcontainer]]
+- `.wiki/sdlc-skills.md` — referenced by [[SDLC Skills|sdlc-skills]]
+- `.wiki/session-sync-design.md` — referenced by [[Session Sync Design|session-sync-design]]
+
+**Prohibited**:
+
+- Reading files outside `.wiki/` to inform planning decisions
+- Fetching external URLs, documentation, or package references
+- Injecting context from the host codebase, prior sessions, or other projects
+- Expanding scope based on inferred requirements not stated in these four files
+
+If information needed to complete a planning step is absent from these files, stop and flag the
+gap explicitly. Do not fill gaps by reading outside this boundary.
+
+---
+
 ## Purpose
 
 Provide a complete, tech-stack agnostic development environment that gives any project the full Agentic SDLC from day one. A developer clones the project, opens it in a DevContainer-capable editor, and immediately has: agent tooling, multi-layer code review, prompt/context engineering coaching, metrics tracking, quality gates, and structured workflows.
