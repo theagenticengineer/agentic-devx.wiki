@@ -255,6 +255,33 @@ Test sequence:
 
 ### Known Gotchas
 
+#### ⚠️ DevContainer rebuild can destroy session history
+
+**Risk:** The `~/.claude/projects/` bind mount means session `.jsonl` files are shared between
+host and container. Any `postStartCommand` script that opens session files for writing (e.g. to
+rewrite fields) will truncate the shared inode if the file was hard-linked — destroying the
+original on the host simultaneously.
+
+**Rule: always back up session history before rebuilding the DevContainer.**
+
+```bash
+cp -r ~/.claude/projects/-Users-fabio-workspace-ebooks-agentic-devx/ \
+      ~/.claude/projects/-Users-fabio-workspace-ebooks-agentic-devx.bak-$(date +%Y%m%d%H%M%S)/
+```
+
+Run this on the **host** before every container rebuild. Restore with `cp -r` if files are
+zeroed out.
+
+**Root cause of past incident (2026-03-15):** `link-claude-config.sh` used `open(dst, 'w')` on a
+file that was hard-linked to the host session file. Opening for write truncated the shared inode
+before reading was complete. All session files in both `~/.claude/projects/` directories were
+wiped to 0 bytes. Only the active session (still being written) survived.
+
+**Safe pattern:** never open session files for writing in `postStartCommand`. Hard-linking
+(read-only inode sharing) is safe. Copying requires unlinking first (`rm dst` before `cp src dst`).
+
+---
+
 #### `mise trust` must run immediately after mise is installed
 
 `mise trust` must be called right after installing mise and before `eval "$(mise activate bash)"`.
