@@ -161,7 +161,7 @@ from the worktree during bootstrap.
 | 2 | Branch naming | Sonnet 200k | Create post-checkout hook + negative test (invalid name → hook fires → fails → delete branch) + `git worktree add .worktrees/chore/1-bootstrap-choreography -b chore/1-bootstrap-choreography` (valid → passes). **The worktree is used for hook testing only — all commits during bootstrap go to `main` directly.** | S1 |
 | 3 | Conventional commit | Sonnet 200k | Create commit-msg hook + **C1** — commit (test: invalid msg fails, valid passes). First commit includes `.gitignore` | S2 |
 | 4 | Branch naming | Haiku | **C2** — Commit post-checkout hook | C1 |
-| 5 | Md linting | Sonnet 200k | **C3** — `.mise.toml` (**markdown tools + `[tasks.lint]`** — `markdownlint-cli2` pinned; `mise run lint` added here so the pre-commit hook and CI both call the same task) + `.markdownlint.yaml` + `.mdformat.toml` + `.githooks/pre-commit` (calls `mise run lint`). Run `mise trust && mise install` after file creation and before the STOP GATE test. | C2 |
+| 5 | Md linting | Sonnet 200k | **C3** — `.mise.toml` (**markdown tools + `[tasks.lint]`** — `markdownlint-cli2` pinned; `mise run lint` added here so the pre-commit hook and CI both call the same task) + `.markdownlint.yaml` + `.markdownlint-cli2.yaml` (ignores for `.wiki/`, `.worktrees/`, `tmp/`) + `.mdformat.toml` + `.githooks/pre-commit` (calls `mise run lint`). Run `mise trust && mise install` after file creation and before the STOP GATE test. | C2 |
 | 6 | DevContainer | Opus 200k | **C4** — `.devcontainer/devcontainer.json` + `install-tools.sh` + `link-claude-config.sh` + `check-auth.sh`. Add `[tasks.setup]` to `.mise.toml`. `postCreateCommand` runs `install-tools.sh` (ends with `mise run setup` to write absolute `core.hooksPath`). `postStartCommand` runs `link-claude-config.sh` + `check-auth.sh`. See [[DevContainer\|devcontainer]] for full scripts and acceptance criteria. | C3 |
 | | DevContainer | — | **--- STOP GATE: After committing C4 to `main`, Claude must pause and tell the user: "C4 is committed on `main`. Open `agentic-devx/` (the **main repo root**, not the worktree) in VS Code → Reopen in Container. Start a new Claude session inside it, then `/resume` to continue from S7." Do NOT proceed to S7 until ALL S6 ACs pass (see S6 section). ---** | C4 |
 | 7 | SDLC | Opus 1M | **C5** — `CLAUDE.md` + 6 skills + issue template + PR template (all md autoformatted by pre-commit). Generate each `SKILL.md` from [[SDLC Skills\|sdlc-skills]]. | C4 |
@@ -263,6 +263,21 @@ MD033: false
 # MD041: first line need not be h1 — skills and templates open with a purpose line,
 # not a document title
 MD041: false
+```
+
+**`.markdownlint-cli2.yaml` required structure** (ignores — separate from rule config):
+
+> ⚠️ markdownlint-cli2 does NOT support `.markdownlintignore`. Ignores must be declared
+> in `.markdownlint-cli2.yaml` using the `ignores` key. Without this file, the linter
+> scans `.wiki/`, `.worktrees/`, and `tmp/` — directories that are git-ignored but still
+> on disk — causing the pre-commit hook to always fail.
+
+```yaml
+ignores:
+  - ".wiki/**"
+  - ".worktrees/**"
+  - "tmp/**"
+  - "node_modules/**"
 ```
 
 **Prerequisites** (MUST run before the test sequence — mise won't exec the linter without this):
@@ -531,7 +546,7 @@ from adjacent commits, even if they already exist on disk.
 |--------|---------------|
 | C1 | `.githooks/commit-msg`, `.gitignore` |
 | C2 | `.githooks/post-checkout` |
-| C3 | `.mise.toml`, `.markdownlint.yaml`, `.mdformat.toml`, `.githooks/pre-commit` |
+| C3 | `.mise.toml`, `.markdownlint.yaml`, `.markdownlint-cli2.yaml`, `.mdformat.toml`, `.githooks/pre-commit` |
 | C4 | `.devcontainer/devcontainer.json` (and any helper scripts) |
 | C5 | `CLAUDE.md`, `.github/ISSUE_TEMPLATE/issue.md`, `.github/pull_request_template.md`, all six `SKILL.md` files |
 | C6 | `scripts/ci-review.sh`, `scripts/configure-repo.sh`, `.github/workflows/ci-review.yml`, `.github/workflows/ci-lint.yml`, `.github/workflows/ci-tests.yml` (no-op placeholder) |
@@ -548,7 +563,7 @@ Test with `git status` after creation — none of these paths should appear as u
 ```
 C1: .githooks/commit-msg + .gitignore
 C2: .githooks/post-checkout
-C3: .mise.toml + .markdownlint.yaml + .mdformat.toml + .githooks/pre-commit
+C3: .mise.toml + .markdownlint.yaml + .markdownlint-cli2.yaml + .mdformat.toml + .githooks/pre-commit
 C4: .devcontainer/*
 C5: CLAUDE.md + 6 skills + issue template + PR template
 C6: scripts/ci-review.sh + scripts/configure-repo.sh
@@ -581,7 +596,9 @@ C6: scripts/ci-review.sh + scripts/configure-repo.sh
   `[tasks.test]`, etc. in their `.mise.toml`. The CI workflows never change — they always call
   `mise run lint`, `mise run review`, `mise run test`.
 - **mise trust before STOP GATE**: After creating `.mise.toml`, run `mise trust && mise install` on the host before testing the pre-commit hook. Without trust, mise refuses to exec the linter and the hook silently fails with a misleading error.
-- **Markdown tooling before any `.md` files**: Linting installed at C3 so C5 (all markdown) is validated on commit
+- **Markdown tooling before any `.md` files**: Linting installed at C3 so C5 (all markdown) is validated on
+  commit. C3 includes `.markdownlint-cli2.yaml` with `ignores` for `.wiki/`, `.worktrees/`, `tmp/` — without
+  this file, the linter scans git-ignored directories on disk and the pre-commit hook always fails.
 - **Single SDLC commit (C5)**: CLAUDE.md + all 6 skills + templates in one commit — they form a coherent unit covering the full SDLC
 - **Issue workflow split**: `/adx:draft-issue <branch-name>` (synthesis → `tmp/issues/NN.md`,
   branch name embedded in draft and issue) + `/adx:submit-issue` (human approval → GitHub)
