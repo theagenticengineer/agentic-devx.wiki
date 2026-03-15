@@ -161,10 +161,11 @@ from the worktree during bootstrap.
 | 1.2 | Init | Haiku | `git remote add origin <url>` | S1.1 |
 | 1.3 | Init | Haiku | `git config core.hooksPath "$(pwd)/.githooks"` (absolute path) | S1.1 |
 | 1.4 | Init | Haiku | Create `.gitignore` (entries: `.wiki`, `tmp/`, `.worktrees`) | S1.1 |
-| 1.5 | Init | Haiku | **Initial commit** — `git add .gitignore && git commit -m "chore(#1): init repository"`. Required so `post-checkout` fires in S2. | S1.4 |
-| 1.6 | Init | Haiku | Create placeholder issue #1 if it doesn't exist: `gh issue create --title "Bootstrap SDLC scaffold" --body "Placeholder"` | S1.5 |
-| 1.7 | Init | Haiku | `git push origin main` — create `main` on the remote (required for branch protection in S8) | S1.5 |
-| 2 | Branch naming | Sonnet 200k | Create `.githooks/post-checkout` hook | S1.7 |
+| 1.5 | Init | Haiku | `git add .gitignore` | S1.4 |
+| 1.6 | Init | Haiku | `git commit -m "chore(#1): init repository"` — initial commit required so `post-checkout` fires in S2 | S1.5 |
+| 1.7 | Init | Haiku | Create placeholder issue #1 if it doesn't exist: `gh issue create --title "Bootstrap SDLC scaffold" --body "Placeholder"` | S1.6 |
+| 1.8 | Init | Haiku | `git push origin main` — create `main` on the remote (required for branch protection in S8) | S1.6 |
+| 2 | Branch naming | Sonnet 200k | Create `.githooks/post-checkout` hook | S1.8 |
 | 2.1 | Branch naming | Sonnet 200k | Hook enforces: worktree-only (no direct checkout) | S2 |
 | 2.2 | Branch naming | Sonnet 200k | Hook enforces: worktrees must be inside `.worktrees/` | S2 |
 | 2.3 | Branch naming | Sonnet 200k | Hook enforces: branch name matches `^(main\|(feat\|fix\|chore\|docs\|refactor\|test)/[0-9]+-[a-z0-9-]+)$` | S2 |
@@ -174,7 +175,7 @@ from the worktree during bootstrap.
 | 2.7 | Branch naming | Sonnet 200k | **STOP GATE** — NC-3: `git worktree add .worktrees/x -b bad_name` → exit 1, "Invalid branch name" | S2.4 |
 | 2.8 | Branch naming | Sonnet 200k | Positive test: `git worktree add .worktrees/chore/1-bootstrap-choreography -b chore/1-bootstrap-choreography` → exit 0 | S2.7 |
 | 2.9 | Branch naming | — | **Worktree is for hook testing only** — all commits go to `main` directly, until DevContainer is ready. The worktree will rebase the main commits and clear the main commits when the session is resumed inside the DevContainer. | S2.8 |
-| 3 | Conventional commit | Sonnet 200k | Create `.githooks/commit-msg` hook validating `type(#N): message` (message ≥ 10 chars) | S2.8 |
+| 3 | Conventional commit | Sonnet 200k | Create `.githooks/commit-msg` hook validating `type(#N): message` (message ≥ 10 chars) | S2.9 |
 | 3.1 | Conventional commit | Sonnet 200k | **STOP GATE** — `git commit --allow-empty -m "bad"` → exit 1, "Invalid commit message" | S3 |
 | 3.2 | Conventional commit | Sonnet 200k | **STOP GATE** — no new commit in `git log --oneline` | S3.1 |
 | 3.3 | Conventional commit | Sonnet 200k | **C1** — `git add .githooks/commit-msg` | S3.2 |
@@ -191,12 +192,12 @@ from the worktree during bootstrap.
 | 5.7 | Md linting | Sonnet 200k | **STOP GATE** — fix the line → `git commit` succeeds | S5.6 |
 | 5.8 | Md linting | Sonnet 200k | **C3** — `git add .mise.toml .markdownlint.json .mdformat.toml .githooks/pre-commit` | S5.7 |
 | 5.9 | Md linting | Sonnet 200k | `git commit -m "chore(#1): add markdown linting and pre-commit hook"` | S5.8 |
-| 6 | DevContainer | Opus 200k | Create `.devcontainer/devcontainer.json` | C3 |
-| 6.1 | DevContainer | Opus 200k | Create `.devcontainer/install-tools.sh` | S6 |
-| 6.2 | DevContainer | Opus 200k | Create `.devcontainer/link-claude-config.sh` | S6 |
-| 6.3 | DevContainer | Opus 200k | Create `.devcontainer/check-auth.sh` | S6 |
-| 6.4 | DevContainer | Opus 200k | See [[DevContainer\|01A-DevContainer]] for full script contents | S6 |
-| 6.5 | DevContainer | Opus 200k | **C4** — `git add .devcontainer/` | S6.3 |
+| 6 | DevContainer | Opus 200k | Setup DevContainer — see [[DevContainer\|01A-DevContainer]] for exact script contents | C3 |
+| 6.1 | DevContainer | Opus 200k | Create `.devcontainer/devcontainer.json` | S6 |
+| 6.2 | DevContainer | Opus 200k | Create `.devcontainer/install-tools.sh` | S6 |
+| 6.3 | DevContainer | Opus 200k | Create `.devcontainer/link-claude-config.sh` | S6 |
+| 6.4 | DevContainer | Opus 200k | Create `.devcontainer/check-auth.sh` | S6 |
+| 6.5 | DevContainer | Opus 200k | **C4** — `git add .devcontainer/` | S6.4 |
 | 6.6 | DevContainer | Opus 200k | `git commit -m "chore(#1): add devcontainer"` | S6.5 |
 | 6.7 | DevContainer | — | **STOP GATE** — open `agentic-devx/` (main repo root, not the worktree) in VS Code → Reopen in Container | C4 |
 | 6.8 | DevContainer | — | Verify: `claude --version` works | S6.7 |
