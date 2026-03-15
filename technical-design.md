@@ -112,8 +112,8 @@ The bootstrap uses a 13-step, 6-commit choreography. Hooks are pure shell script
 | 7 | SDLC | Opus 1M | **C5** — CLAUDE.md + 6 skills + issue template + PR template (all md autoformatted by pre-commit; negative test commit-msg) | C4 |
 | 8 | CI | Opus 200k | **C6** — `scripts/ci-review.sh` + three workflows + `scripts/configure-repo.sh` + add `[tasks.review]` and `[tasks.test]` to `.mise.toml` + run configure-repo (negative test: push to `main` → rejected). All CI commands are mise tasks — workflows just call `mise run <task>`. Inheriting projects extend by overriding tasks in their own `.mise.toml`. Workflow trigger: `pull_request` with **no branch filter**. Three required checks: `ci-lint` (`mise run lint`), `ci-review` (`mise run review`, runs `scripts/ci-review.sh`), `ci-tests` (`mise run test`, no-op placeholder). | C1 |
 | 9 | SDLC | Sonnet 1M | `/adx:draft-issue` → `tmp/issues/01-bootstrap-choreography.md` | S8 |
-| 10 | SDLC | Sonnet 200k | `/adx:submit-issue 01` → GitHub issue #1 (skill asks for human approval before publishing) | S9 |
-| 11 | PR | Sonnet 200k | `/adx:submit-pr` (`gt create` + `gt submit`, handles `gt sync`/`gt restack` concerns) | C6 |
+| 10 | SDLC | Sonnet 200k | `/adx:submit-issue 01` → human approval → GitHub issue #1; then `/adx:start-issue` → worktree + implementation plan generated + plan posted as issue comment. **STOP GATE**: plan comment must exist on the issue before proceeding. | S9 |
+| 11 | PR | Sonnet 200k | `/adx:submit-pr` (`gt create` + `gt submit`, handles `gt sync`/`gt restack` concerns) | S10 |
 | 12 | PR | Sonnet 200k | Negative testing: failing CI → blocks merge; only squash merge available | S11 |
 | 13 | Review | Sonnet 1M | `/adx:review-pr` → 3-layer review (`/review`, PAL cross-model, CI script), each posting output + accepted/dismissed reasoning as PR comments | S12 |
 
@@ -296,7 +296,9 @@ C6: scripts/ci-review.sh + scripts/configure-repo.sh
 - **Markdown tooling before any `.md` files**: Linting installed at C3 so C5 (all markdown) is validated on commit
 - **Single SDLC commit (C5)**: CLAUDE.md + all 6 skills + templates in one commit — they form a coherent unit covering the full SDLC
 - **Issue workflow split**: `/adx:draft-issue` (synthesis → `tmp/issues/NN.md`) + `/adx:submit-issue` (human approval → GitHub)
-- **`/adx:start-issue`** replaces `/adx:worktree` (ties to issue number, clearer intent)
+- **`/adx:start-issue`** — creates worktree (`git worktree add .worktrees/<type>-<N>-<slug> -b <type>/<N>-<slug>`),
+  runs `gt track`, then generates an implementation plan and posts it as a comment on the GitHub
+  issue. **STOP GATE**: plan comment must exist on the issue before proceeding to implementation.
 - **`/adx:submit-pr`** encapsulates Graphite workflow (`gt create` + `gt submit`, handles `gt sync`/`gt restack`)
 - **Negative testing**: Steps 2, 3, 7, 8, and 12 include deliberate failure tests to validate hooks, repo settings, and CI enforcement
 - **6 skills**: `draft-issue`, `submit-issue`, `start-issue`, `submit-pr`, `review-pr`, `post-merge`
