@@ -44,6 +44,10 @@ create the correct worktree without prompting.
 6. Set `Branch name: <branch-name>` in the issue body.
 7. Write to `tmp/issues/<hash>-<slug>.md` and print the path.
 
+**Line length:** Issue drafts in `tmp/issues/` are not subject to the 100-char
+line limit. These files are rendered as HTML on GitHub — write naturally without
+artificial line wrapping. The `tmp/` directory is excluded from `markdownlint-cli2`.
+
 **Output:** `tmp/issues/<hash>-<slug>.md`
 
 **Example:**
