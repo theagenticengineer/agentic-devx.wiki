@@ -248,9 +248,9 @@ IMPORTANT: Enter plan mode before start orchestrating the choreography below.
 | 7.5 | SDLC | Opus 1M | `git commit -m "chore(#1): add CLAUDE.md, SDLC skills, and issue/PR templates"` | S7.4 |
 | 8 | CI | Opus 200k | Create `scripts/ci-review.sh` | C5 |
 | 8.1 | CI | Opus 200k | Create `scripts/configure-repo.sh` | S8 |
-| 8.2 | CI | Opus 200k | Create `.github/workflows/ci-lint.yml` (`mise run lint`) | S8 |
-| 8.3 | CI | Opus 200k | Create `.github/workflows/ci-review.yml` (`mise run review`) | S8 |
-| 8.4 | CI | Opus 200k | Create `.github/workflows/ci-tests.yml` (`mise run test`, no-op placeholder) | S8 |
+| 8.2 | CI | Opus 200k | Create `.github/workflows/ci-lint.yml` (`mise run lint`) — `branches: [main]` commented out so CI runs on the bootstrap PR itself | S8 |
+| 8.3 | CI | Opus 200k | Create `.github/workflows/ci-review.yml` (`mise run review`) — `branches: [main]` commented out | S8 |
+| 8.4 | CI | Opus 200k | Create `.github/workflows/ci-tests.yml` (`mise run test`, no-op placeholder) — `branches: [main]` commented out | S8 |
 | 8.5 | CI | Opus 200k | Add `[tasks.review]` and `[tasks.test]` to `.mise.toml` | S8 |
 | 8.6 | CI | Opus 200k | **C6** — `git add scripts/ .github/workflows/ .mise.toml` | S8.5 |
 | 8.7 | CI | Opus 200k | `git commit -m "chore(#1): add CI workflows and repo configuration"` | S8.6 |
@@ -279,9 +279,10 @@ IMPORTANT: Enter plan mode before start orchestrating the choreography below.
 | 13 | Review | Sonnet 1M | Layer 1: `/review` (native Claude Code review) → fix or dismiss → post PR comment | S12.2 |
 | 13.1 | Review | Sonnet 1M | Layer 2: `mcp__pal__codereview` (PAL cross-model) → fix or dismiss → post PR comment | S13 |
 | 13.2 | Review | Sonnet 1M | Layer 3: `mise run review` (CI review script) → fix or dismiss → post PR comment | S13.1 |
-| 13.3 | Review | Sonnet 1M | Acceptance criteria verification: `gh issue view 1` → check each AC → post summary as PR comment | S13.2 |
-| 13.4 | Review | Sonnet 1M | Hand off to human for merge | S13.3 |
-| 14 | Cleanup | Haiku | `/adx:post-merge` — after human merges the PR | S13.4 |
+| 13.3 | Review | Sonnet 1M | Acceptance criteria verification: `gh issue view 1` → check each AC → mark as checked in issue body, post summary as PR comment | S13.2 |
+| 13.4 | CI finalize | Sonnet 1M | Uncomment `branches: [main]` in all 3 CI workflow files, amend C6, `gt submit` to push | S13.3 |
+| 13.5 | Review | Sonnet 1M | Hand off to human for merge | S13.4 |
+| 14 | Cleanup | Haiku | `/adx:post-merge` — after human merges the PR | S13.5 |
 | 14.1 | Cleanup | Haiku | `gt sync` — pull the merge commit and update the stack | S14 |
 | 14.2 | Cleanup | Haiku | `git worktree remove .worktrees/chore/1-bootstrap-choreography` | S14.1 |
 | 14.3 | Cleanup | Haiku | `git branch -d chore/1-bootstrap-choreography` | S14.2 |
@@ -751,6 +752,13 @@ C6: scripts/ci-review.sh + scripts/configure-repo.sh
 - `/adx:review-pr` executes the review workflow it defines (S13)
 - CI review script reviews its own PR locally (C6 → S13)
 - **Repo config self-verified**: `scripts/configure-repo.sh` runs at S8, then S8 and S12 validate with negative tests (push to main rejected, failing CI blocks merge, only squash merge available) — the bootstrap PR itself is subject to these rules
+- **CI bootstrap pattern**: Workflow files are created with `branches: [main]` commented out
+  (`# branches: [main]  # TODO: uncomment after first PR merges`). This lets the bootstrap PR
+  validate itself — GitHub Actions needs workflows on the head branch but also needs the trigger
+  to match. After CI passes and acceptance criteria are verified (S13.3), S13.4 uncomments the
+  filter and amends C6. Future PRs only trigger CI on PRs targeting `main`.
+- **Graphite-only pushes**: CLAUDE.md prohibits `git push` — all pushes go through `gt submit`.
+  The only exception is the initial bootstrap push (S1.2.5) before branch protection is active.
 - **Single DevContainer boundary**: one restart after C4 verifies hooks inside the container, activates skills, and continues with SDLC + CI + repo config
 
 ---
