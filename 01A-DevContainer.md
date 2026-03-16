@@ -76,7 +76,7 @@ postStartCommand:   .devcontainer/link-claude-config.sh && .devcontainer/check-a
   "features": {
     "ghcr.io/devcontainers/features/github-cli:1": {},
     "ghcr.io/devcontainers/features/node:1": { "version": "22" },
-    "ghcr.io/devcontainers/features/python:1": { "version": "3.12" }
+    "ghcr.io/devcontainers/features/python:1": { "version": "3.12", "installUv": "true" }
   },
   "initializeCommand": "mkdir -p ${localEnv:HOME}/.claude/projects ${localEnv:HOME}/.config/gh ${localEnv:HOME}/.config/graphite && [ -f ${localEnv:HOME}/.claude/container.claude.json ] || echo '{}' > ${localEnv:HOME}/.claude/container.claude.json",
   "mounts": [
@@ -461,11 +461,26 @@ else
   echo ""
 fi
 
+# --- uv / uvx ---
+if command -v uvx &>/dev/null; then
+  echo "[ok] uvx: $(uvx --version 2>/dev/null || echo 'installed')"
+else
+  ok=false
+  echo "[!!] uvx: not found"
+  echo "     devcontainer.json should have: \"installUv\": \"true\" in the python feature"
+  echo "     Rebuild the container."
+  echo ""
+fi
+
 # --- PAL MCP Server ---
 mcp_json="${HOME}/.claude/.mcp.json"
 if [[ -f "$mcp_json" ]] && grep -q '"pal"' "$mcp_json" 2>/dev/null; then
-  if [[ -n "${GEMINI_API_KEY:-}" ]]; then
-    echo "[ok] pal: configured (GEMINI_API_KEY set)"
+  if ! command -v uvx &>/dev/null; then
+    ok=false
+    echo "[!!] pal: configured but uvx not installed (required to run PAL)"
+    echo ""
+  elif [[ -n "${GEMINI_API_KEY:-}" ]]; then
+    echo "[ok] pal: configured (GEMINI_API_KEY set, uvx available)"
   else
     ok=false
     echo "[!!] pal: configured but GEMINI_API_KEY not set"

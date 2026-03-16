@@ -151,8 +151,9 @@ During bootstrap, **C1–C4 land directly on `main`**. This is necessary because
    host path that does not exist inside the container
 
 **Phase 1 — host, before DevContainer (S1–S6):** commit C1–C4 directly on `main`.\
-**Phase 2 — branch surgery (S6.16–S6.18):** after `/resume` inside the DevContainer,
-cherry-pick C1–C4 onto the feature branch, keep `main` unchanged, switch to worktree.\
+**Phase 2 — branch surgery (S6.17–S6.20):** after `/resume` inside the DevContainer,
+cherry-pick C1–C4 onto the feature branch, keep `main` unchanged, switch to worktree,
+verify PAL MCP.\
 **Phase 3 — inside DevContainer, from worktree (S7–S8):** commit C5–C6 on the feature
 branch. The PR contains all 6 commits.
 
@@ -233,15 +234,16 @@ IMPORTANT: Enter plan mode before start orchestrating the choreography below.
 | 6.9 | DevContainer | — | Verify: `gt --help` works | S6.7 |
 | 6.10 | DevContainer | — | Verify: `mise --version` works | S6.7 |
 | 6.11 | DevContainer | — | Verify: `gh auth status` passes | S6.7 |
-| 6.12 | DevContainer | — | Verify: `claude!` alias works | S6.7 |
-| 6.13 | DevContainer | — | Verify: `/resume` lists current host session | S6.7 |
-| 6.14 | DevContainer | — | Verify: session continues end-to-end (host → container → `/resume`) | S6.13 |
-| 6.15 | DevContainer | — | `/resume` to continue from S6.16. Do NOT proceed until ALL S6 ACs pass. | S6.14 |
-| 6.16 | Branch surgery | Haiku | Cherry-pick C1–C4 onto feature branch: `git cherry-pick <C1>..<C4>` from `chore/1-bootstrap-choreography` | S6.15 |
-| 6.17 | Branch surgery | Haiku | Verify: `main` has C1–C4, feature branch has cherry-picked C1–C4 | S6.16 |
-| 6.18 | Branch surgery | Haiku | `cd .worktrees/chore/1-bootstrap-choreography` — all remaining work happens from the feature branch worktree | S6.17 |
-| 6.19 | PAL MCP | — | Verify PAL MCP server is connected: `mcp__pal__codereview` tool is available. If not, configure `~/.claude/.mcp.json` and restart Claude. Do NOT proceed to C5 until PAL is functional. | S6.18 |
-| 7 | SDLC | Opus 1M | Create `CLAUDE.md` — copy verbatim from [[SDLC Skills\|01C-SDLC-Skills]] CLAUDE.md section | S6.19 |
+| 6.12 | DevContainer | — | Verify: `uvx --version` works (installed via Python feature `"installUv": "true"`) | S6.7 |
+| 6.13 | DevContainer | — | Verify: `claude!` alias works | S6.7 |
+| 6.14 | DevContainer | — | Verify: `/resume` lists current host session | S6.7 |
+| 6.15 | DevContainer | — | Verify: session continues end-to-end (host → container → `/resume`) | S6.14 |
+| 6.16 | DevContainer | — | `/resume` to continue from S6.17. Do NOT proceed until ALL S6 ACs pass. | S6.15 |
+| 6.17 | Branch surgery | Haiku | Cherry-pick C1–C4 onto feature branch: `git cherry-pick <C1>..<C4>` from `chore/1-bootstrap-choreography` | S6.16 |
+| 6.18 | Branch surgery | Haiku | Verify: `main` has C1–C4, feature branch has cherry-picked C1–C4 | S6.17 |
+| 6.19 | Branch surgery | Haiku | `cd .worktrees/chore/1-bootstrap-choreography` — all remaining work happens from the feature branch worktree | S6.18 |
+| 6.20 | PAL MCP | — | Verify PAL MCP server is connected: `mcp__pal__codereview` tool is available. Requires `uvx` (verified in S6.12). If PAL not configured, add to `~/.claude/.mcp.json` and restart Claude. Do NOT proceed to C5 until PAL is functional. | S6.19 |
+| 7 | SDLC | Opus 1M | Create `CLAUDE.md` — copy verbatim from [[SDLC Skills\|01C-SDLC-Skills]] CLAUDE.md section | S6.20 |
 | 7.1 | SDLC | Opus 1M | Create 6 skills in `.claude/skills/adx/`. Generate from [[SDLC Skills\|01C-SDLC-Skills]]. | S7 |
 | 7.2 | SDLC | Opus 1M | Create `.github/ISSUE_TEMPLATE/issue.md` | S7 |
 | 7.3 | SDLC | Opus 1M | Create `.github/pull_request_template.md` | S7 |
@@ -438,6 +440,7 @@ the worktree directory (`.worktrees/chore/1-bootstrap-choreography`) — see the
 - [ ] `gt --help` works inside container
 - [ ] `mise --version` works inside container
 - [ ] `gh auth status` passes inside container
+- [ ] `uvx --version` works inside container (installed via Python feature `"installUv": "true"`)
 - [ ] `claude!` alias launches Claude with `--dangerously-skip-permissions`
 - [ ] Host sessions visible: run `claude` inside container → `/resume` lists the current host session
 - [ ] Session continues end-to-end: close host session → open DevContainer → run `claude` → `/resume` → session resumes from where it left off
@@ -462,11 +465,12 @@ the worktree directory (`.worktrees/chore/1-bootstrap-choreography`) — see the
 
 ---
 
-#### S6.16–S6.18 — Branch surgery
+#### S6.17–S6.20 — Branch surgery + PAL verification
 
 After `/resume` inside the DevContainer and all S6 ACs pass, cherry-pick C1–C4 onto the feature
 branch. Do **not** reset `main` here — keep C1–C4 on both branches so hooks remain functional
 during development. `main` is reset later at S10.9, immediately before `/adx:submit-pr`.
+After switching to the worktree, verify PAL MCP is connected before proceeding to C5.
 
 **Prerequisites**: C1–C4 are on `main` (`git log --oneline` shows 4 commits above the initial
 commit). DevContainer is running and all tools verified.
@@ -530,7 +534,7 @@ so `git` commands (including `git worktree list`) fail with `fatal: not a git re
 **Fix**: Always open `agentic-devx/` (the main repo root) in VS Code. During bootstrap, C4
 commits `.devcontainer/` directly to `main`, so the main root always has the config file.
 
-After S6.16–S6.18 (branch surgery), `main` keeps C1–C4 so `.devcontainer/` and `.githooks/`
+After S6.17–S6.20 (branch surgery), `main` keeps C1–C4 so `.devcontainer/` and `.githooks/`
 remain tracked and functional throughout the process.
 
 ---
