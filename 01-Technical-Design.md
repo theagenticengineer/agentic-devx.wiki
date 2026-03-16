@@ -180,6 +180,45 @@ that the bootstrap itself is meant to establish — do not push defensively "jus
 
 ---
 
+### Permission Pre-seed
+
+Before starting the choreography, create `.claude/settings.local.json` so the
+agent can run common commands without manual approval on every step:
+
+```json
+{
+  "permissions": {
+    "allow": [
+      "Bash(git:*)",
+      "Bash(gh:*)",
+      "Bash(gt:*)",
+      "Bash(mise:*)",
+      "Bash(claude:*)",
+      "Bash(chmod:*)",
+      "Bash(mkdir:*)",
+      "Bash(rm:*)",
+      "Bash(cd:*)",
+      "Bash(curl:*)",
+      "Bash(echo:*)",
+      "Bash(printf:*)",
+      "Bash(bash:*)",
+      "Bash(awk:*)",
+      "Bash(which:*)",
+      "Bash(alias:*)",
+      "Read(//home/vscode/**)",
+      "WebSearch",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:containers.dev)"
+    ]
+  }
+}
+```
+
+This file is `.gitignore`-safe (not committed) and local to each developer.
+
+---
+
 ### Choreography
 
 IMPORTANT: Enter plan mode before start orchestrating the choreography below.
