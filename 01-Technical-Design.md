@@ -106,7 +106,7 @@ Delivers the complete SDLC scaffold in a single PR via a 13-step, 6-commit chore
   - `allow_merge_commit`: false
   - `allow_rebase_merge`: false
   - `delete_branch_on_merge`: true
-  - Branch protection on `main`: enforce admins, require PRs (0 approvals), require `ci` status check (strict), no force push, no deletions
+  - Branch protection on `main`: enforce admins, require PRs (0 approvals), require status checks `ci-lint`, `ci-test`, `ci-review` (strict), no force push, no deletions
 
 ### PE/CE Coach Hook (#2)
 
@@ -194,9 +194,9 @@ IMPORTANT: Enter plan mode before start orchestrating the choreography below.
 | 1.2.4 | Reset | Haiku | `git commit -m "chore(#1): init repository"` — initial commit required so `post-checkout` fires in S2 | S1.2.3 |
 | 1.2.5 | Reset | Haiku | `git push --force origin HEAD:main` — wipe remote history | S1.2.4 |
 | 1.3 | Init | Haiku | `git config core.hooksPath "$(pwd)/.githooks"` (absolute path) | S1.2.5 |
-| 2 | Branch naming | Sonnet 200k | Create `.githooks/post-checkout` hook | S1.2.4 |
+| 2 | Branch naming | Sonnet 200k | Create `.githooks/post-checkout` hook. Rule 2 `case` pattern must use trailing `/`: `"${WORKTREES_DIR}/"*` | S1.2.4 |
 | 2.1 | Branch naming | Sonnet 200k | Hook enforces: worktree-only (no direct checkout) | S2 |
-| 2.2 | Branch naming | Sonnet 200k | Hook enforces: worktrees must be inside `.worktrees/` | S2 |
+| 2.2 | Branch naming | Sonnet 200k | Hook enforces: worktrees must be inside `.worktrees/` (case match uses trailing `/` for safety) | S2 |
 | 2.3 | Branch naming | Sonnet 200k | Hook enforces: branch name matches `^(main\|(feat\|fix\|chore\|docs\|refactor\|test)/[0-9]+-[a-z0-9-]+)$` | S2 |
 | 2.4 | Branch naming | Sonnet 200k | Hook self-cleans on failure (removes worktree + deletes branch) | S2 |
 | 2.5 | Branch naming | Sonnet 200k | **STOP GATE** — NC-1: `git checkout -b feat/1-test` → exit 1, "Direct branch checkout is not allowed" | S2.4 |
@@ -240,17 +240,18 @@ IMPORTANT: Enter plan mode before start orchestrating the choreography below.
 | 6.16 | Branch surgery | Haiku | Cherry-pick C1–C4 onto feature branch: `git cherry-pick <C1>..<C4>` from `chore/1-bootstrap-choreography` | S6.15 |
 | 6.17 | Branch surgery | Haiku | Verify: `main` has C1–C4, feature branch has cherry-picked C1–C4 | S6.16 |
 | 6.18 | Branch surgery | Haiku | `cd .worktrees/chore/1-bootstrap-choreography` — all remaining work happens from the feature branch worktree | S6.17 |
-| 7 | SDLC | Opus 1M | Create `CLAUDE.md` | S6.19 |
+| 6.19 | PAL MCP | — | Verify PAL MCP server is connected: `mcp__pal__codereview` tool is available. If not, configure `~/.claude/.mcp.json` and restart Claude. Do NOT proceed to C5 until PAL is functional. | S6.18 |
+| 7 | SDLC | Opus 1M | Create `CLAUDE.md` — copy verbatim from [[SDLC Skills\|01C-SDLC-Skills]] CLAUDE.md section | S6.19 |
 | 7.1 | SDLC | Opus 1M | Create 6 skills in `.claude/skills/adx/`. Generate from [[SDLC Skills\|01C-SDLC-Skills]]. | S7 |
 | 7.2 | SDLC | Opus 1M | Create `.github/ISSUE_TEMPLATE/issue.md` | S7 |
 | 7.3 | SDLC | Opus 1M | Create `.github/pull_request_template.md` | S7 |
 | 7.4 | SDLC | Opus 1M | **C5** — `git add CLAUDE.md .claude/skills/ .github/` | S7.3 |
 | 7.5 | SDLC | Opus 1M | `git commit -m "chore(#1): add CLAUDE.md, SDLC skills, and issue/PR templates"` | S7.4 |
-| 8 | CI | Opus 200k | Create `scripts/ci-review.sh` | C5 |
-| 8.1 | CI | Opus 200k | Create `scripts/configure-repo.sh` | S8 |
-| 8.2 | CI | Opus 200k | Create `.github/workflows/ci-lint.yml` (`mise run lint`) — `branches: [main]` commented out so CI runs on the bootstrap PR itself | S8 |
-| 8.3 | CI | Opus 200k | Create `.github/workflows/ci-review.yml` (`mise run review`) — `branches: [main]` commented out | S8 |
-| 8.4 | CI | Opus 200k | Create `.github/workflows/ci-tests.yml` (`mise run test`, no-op placeholder) — `branches: [main]` commented out | S8 |
+| 8 | CI | Opus 200k | Create `scripts/ci-review.sh` — must use `x-goog-api-key` header (not URL query param), must `exit 1` on missing `GEMINI_API_KEY` (fail-fast, don't hide bad state). Extract history sync Python into `.devcontainer/sync_history.py` and invoke from `link-claude-config.sh`. | C5 |
+| 8.1 | CI | Opus 200k | Create `scripts/configure-repo.sh` — require all 3 checks: `ci-lint`, `ci-test`, `ci-review` | S8 |
+| 8.2 | CI | Opus 200k | Create `.github/workflows/ci-lint.yml` (job name: `ci-lint`, `mise run lint`) — `branches: [main]` commented out | S8 |
+| 8.3 | CI | Opus 200k | Create `.github/workflows/ci-review.yml` (job name: `ci-review`, `mise run review`) — `branches: [main]` commented out | S8 |
+| 8.4 | CI | Opus 200k | Create `.github/workflows/ci-tests.yml` (job name: `ci-test`, `mise run test`, no-op placeholder) — `branches: [main]` commented out | S8 |
 | 8.5 | CI | Opus 200k | Add `[tasks.review]` and `[tasks.test]` to `.mise.toml` | S8 |
 | 8.6 | CI | Opus 200k | **C6** — `git add scripts/ .github/workflows/ .mise.toml` | S8.5 |
 | 8.7 | CI | Opus 200k | `git commit -m "chore(#1): add CI workflows and repo configuration"` | S8.6 |
@@ -673,7 +674,7 @@ from adjacent commits, even if they already exist on disk.
 | C1 | `.githooks/commit-msg` |
 | C2 | `.githooks/post-checkout` |
 | C3 | `.mise.toml`, `.markdownlint.yaml`, `.mdformat.toml`, `.githooks/pre-commit` |
-| C4 | `.devcontainer/devcontainer.json` (and any helper scripts) |
+| C4 | `.devcontainer/devcontainer.json`, `.devcontainer/install-tools.sh`, `.devcontainer/link-claude-config.sh`, `.devcontainer/check-auth.sh`, `.devcontainer/sync_history.py` |
 | C5 | `CLAUDE.md`, `.github/ISSUE_TEMPLATE/issue.md`, `.github/pull_request_template.md`, all six `SKILL.md` files |
 | C6 | `scripts/ci-review.sh`, `scripts/configure-repo.sh`, `.github/workflows/ci-review.yml`, `.github/workflows/ci-lint.yml`, `.github/workflows/ci-tests.yml` (no-op placeholder), `.mise.toml` |
 
@@ -690,7 +691,7 @@ Test with `git status` after creation — none of these paths should appear as u
 C1: .githooks/commit-msg
 C2: .githooks/post-checkout
 C3: .mise.toml + .markdownlint.yaml + .mdformat.toml + .githooks/pre-commit
-C4: .devcontainer/*
+C4: .devcontainer/* (includes sync_history.py)
 C5: CLAUDE.md + 6 skills + issue template + PR template
 C6: scripts/ci-review.sh + scripts/configure-repo.sh
     + .github/workflows/ci-review.yml
@@ -701,7 +702,9 @@ C6: scripts/ci-review.sh + scripts/configure-repo.sh
 
 ### Key Properties
 
+- **All versions pinned**: Every dependency must be pinned to a resolved `x.x.x` version — no `@latest`, no unpinned ranges. This applies to `.mise.toml` tools, `npm i -g` packages in `install-tools.sh`, devcontainer features, and GitHub Actions. Pin Graphite CLI: `npm i -g @withgraphite/graphite-cli@<version>`.
 - **Hooks first, no dependencies**: Post-checkout and commit-msg hooks are pure shell scripts with zero deps — they go first
+- **Post-checkout safety**: Rule 2 `case` pattern uses trailing `/` (`"${WORKTREES_DIR}/"*`) to prevent matching paths like `.worktrees-other/`
 - **`core.hooksPath` must be an absolute path**: Git resolves a relative `core.hooksPath` relative
   to each worktree's own top-level directory, not the main repo root. Since `.githooks/` only lives
   in the main repo, all linked worktrees silently skip hooks when a relative path is stored. Fix:
@@ -751,6 +754,10 @@ C6: scripts/ci-review.sh + scripts/configure-repo.sh
 - Markdownlint lints the CLAUDE.md and templates it enables (C3 → C5)
 - `/adx:review-pr` executes the review workflow it defines (S13)
 - CI review script reviews its own PR locally (C6 → S13)
+- **CI must fail-fast**: `scripts/ci-review.sh` must `exit 1` when `GEMINI_API_KEY` is missing — never silently skip. CI should expose bad state, not hide it. Use `x-goog-api-key` header instead of URL query param.
+- **CI job names must be unique**: `ci-lint`, `ci-test`, `ci-review` — each is a separate required status check in branch protection. All three must pass for merge.
+- **History sync extracted to Python**: The inline `python3 -c` block in `link-claude-config.sh` must be extracted to `.devcontainer/sync_history.py` and invoked as `python3 .devcontainer/sync_history.py`.
+- **PAL MCP verified before C5**: After DevContainer starts and branch surgery completes (S6.19), verify `mcp__pal__codereview` is available before proceeding to SDLC work.
 - **Repo config self-verified**: `scripts/configure-repo.sh` runs at S8, then S8 and S12 validate with negative tests (push to main rejected, failing CI blocks merge, only squash merge available) — the bootstrap PR itself is subject to these rules
 - **CI bootstrap pattern**: Workflow files are created with `branches: [main]` commented out
   (`# branches: [main]  # TODO: uncomment after first PR merges`). This lets the bootstrap PR
@@ -777,6 +784,13 @@ C6: scripts/ci-review.sh + scripts/configure-repo.sh
 - `/adx:draft-issue` produces valid issue markdown
 - `/adx:submit-issue` publishes to GitHub (after human approval)
 - `/adx:submit-pr` submits via Graphite
+- `ci-review.sh` uses `x-goog-api-key` header (not URL query param) for Gemini API
+- `ci-review.sh` exits 1 on missing `GEMINI_API_KEY` (fail-fast, no silent skip)
+- Inline Python in `link-claude-config.sh` extracted to `.devcontainer/sync_history.py`
+- Post-checkout hook `case` pattern uses trailing `/` for `.worktrees/` match
+- All dependencies pinned to resolved versions (no `@latest`)
+- CI job names are unique: `ci-lint`, `ci-test`, `ci-review` — all required in branch protection
+- PAL MCP server verified after DevContainer first start (before C5)
 
 ### Repo-Level (all issues complete)
 

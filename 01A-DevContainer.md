@@ -146,7 +146,8 @@ sudo chown "$(id -u):$(id -g)" "$HOME/.claude"
 curl -fsSL https://claude.ai/install.sh | bash
 
 # --- Graphite CLI (requires node — installed by mise or system) ---
-npm i -g @withgraphite/graphite-cli@latest
+# Pin to a specific version — no @latest allowed
+npm i -g @withgraphite/graphite-cli@1.4.8
 
 # --- Shell aliases (bash and zsh) ---
 for rc in ~/.bashrc ~/.zshrc; do
@@ -305,14 +306,36 @@ if [[ -n "$HOST_PATH" ]]; then
   HOST_HISTORY="${STAGING}/history.jsonl"
   CONTAINER_HISTORY="${CLAUDE_DIR}/history.jsonl"
 
-  CONTAINER_PATH="$CONTAINER_PATH" HOST_PATH="$HOST_PATH" HOST_HISTORY="$HOST_HISTORY" CONTAINER_HISTORY="$CONTAINER_HISTORY" \
-  python3 -c "
-import json, os, sys
+  # History sync extracted to a separate Python script for maintainability
+  CONTAINER_PATH="$CONTAINER_PATH" HOST_PATH="$HOST_PATH" \
+    HOST_HISTORY="$HOST_HISTORY" CONTAINER_HISTORY="$CONTAINER_HISTORY" \
+    python3 "$(git rev-parse --show-toplevel)/.devcontainer/sync_history.py" \
+    || echo "link-claude-config: history.jsonl sync skipped (python3 unavailable)"
 
-container_path = os.environ['CONTAINER_PATH']
-host_path = os.environ['HOST_PATH']
-host_history = os.environ['HOST_HISTORY']
-container_history = os.environ['CONTAINER_HISTORY']
+fi
+```
+
+---
+
+## sync_history.py
+
+Extracted from the inline `python3 -c` block in `link-claude-config.sh`. Reads
+host history entries matching the current project, rewrites the `project` field
+to the container path, and appends to the container history. Deduplicates by
+`sessionId:timestamp`.
+
+```python
+#!/usr/bin/env python3
+"""Sync Claude Code prompt history from host to container."""
+
+import json
+import os
+import sys
+
+container_path = os.environ["CONTAINER_PATH"]
+host_path = os.environ["HOST_PATH"]
+host_history = os.environ["HOST_HISTORY"]
+container_history = os.environ["CONTAINER_HISTORY"]
 
 existing = set()
 try:
@@ -320,10 +343,10 @@ try:
         for line in f:
             try:
                 entry = json.loads(line)
-                sid = entry.get('sessionId', '')
-                ts = entry.get('timestamp', 0)
+                sid = entry.get("sessionId", "")
+                ts = entry.get("timestamp", 0)
                 if sid and ts:
-                    existing.add(f'{sid}:{ts}')
+                    existing.add(f"{sid}:{ts}")
             except json.JSONDecodeError:
                 pass
 except FileNotFoundError:
@@ -332,31 +355,36 @@ except FileNotFoundError:
 match_paths = {host_path}
 added = 0
 try:
-    with open(host_history) as src, open(container_history, 'a') as dst:
+    with open(host_history) as src, open(container_history, "a") as dst:
         for line in src:
             try:
                 entry = json.loads(line)
-                proj = entry.get('project', '')
+                proj = entry.get("project", "")
                 if proj not in match_paths:
                     continue
-                sid = entry.get('sessionId', '')
-                ts = entry.get('timestamp', 0)
-                key = f'{sid}:{ts}'
+                sid = entry.get("sessionId", "")
+                ts = entry.get("timestamp", 0)
+                key = f"{sid}:{ts}"
                 if key not in existing:
                     existing.add(key)
-                    entry['project'] = container_path
-                    dst.write(json.dumps(entry, separators=(',', ':')) + '\n')
+                    entry["project"] = container_path
+                    dst.write(
+                        json.dumps(entry, separators=(",", ":")) + "\n"
+                    )
                     added += 1
             except json.JSONDecodeError:
                 pass
-    print(f'link-claude-config: history.jsonl += {added} entries from host')
+    print(f"link-claude-config: history.jsonl += {added} entries from host")
 except FileNotFoundError:
-    print('link-claude-config: no host history.jsonl found, skipping index sync')
+    print(
+        "link-claude-config: no host history.jsonl found, "
+        "skipping index sync"
+    )
 except Exception as e:
-    print(f'link-claude-config: history.jsonl sync failed: {e}', file=sys.stderr)
-" || echo "link-claude-config: history.jsonl sync skipped (python3 unavailable)"
-
-fi
+    print(
+        f"link-claude-config: history.jsonl sync failed: {e}",
+        file=sys.stderr,
+    )
 ```
 
 ---
