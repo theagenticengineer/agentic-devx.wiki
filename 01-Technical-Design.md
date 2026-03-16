@@ -234,7 +234,7 @@ IMPORTANT: Enter plan mode before start orchestrating the choreography below.
 | 6.9 | DevContainer | — | Verify: `gt --help` works | S6.7 |
 | 6.10 | DevContainer | — | Verify: `mise --version` works | S6.7 |
 | 6.11 | DevContainer | — | Verify: `gh auth status` passes | S6.7 |
-| 6.12 | DevContainer | — | Verify: `uvx --version` works (installed via Python feature `"installUv": "true"`) | S6.7 |
+| 6.12 | DevContainer | — | Verify: `uvx --version` works (installed via `jsburckhardt/devcontainer-features/uv` feature) | S6.7 |
 | 6.13 | DevContainer | — | Verify: `claude!` alias works | S6.7 |
 | 6.14 | DevContainer | — | Verify: `/resume` lists current host session | S6.7 |
 | 6.15 | DevContainer | — | Verify: session continues end-to-end (host → container → `/resume`) | S6.14 |
@@ -440,7 +440,7 @@ the worktree directory (`.worktrees/chore/1-bootstrap-choreography`) — see the
 - [ ] `gt --help` works inside container
 - [ ] `mise --version` works inside container
 - [ ] `gh auth status` passes inside container
-- [ ] `uvx --version` works inside container (installed via Python feature `"installUv": "true"`)
+- [ ] `uvx --version` works inside container (installed via `jsburckhardt/devcontainer-features/uv` feature)
 - [ ] `claude!` alias launches Claude with `--dangerously-skip-permissions`
 - [ ] Host sessions visible: run `claude` inside container → `/resume` lists the current host session
 - [ ] Session continues end-to-end: close host session → open DevContainer → run `claude` → `/resume` → session resumes from where it left off
