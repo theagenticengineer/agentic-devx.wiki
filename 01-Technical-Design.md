@@ -151,16 +151,16 @@ During bootstrap, **C1–C4 land directly on `main`**. This is necessary because
    host path that does not exist inside the container
 
 **Phase 1 — host, before DevContainer (S1–S6):** commit C1–C4 directly on `main`.\
-**Phase 2 — branch surgery (S6.16–S6.19):** after `/resume` inside the DevContainer, cherry-pick
-C1–C4 onto the feature branch, keep `main` unchanged, switch to worktree.\
-**Phase 3 — inside DevContainer, from worktree (S7–S8):** commit C5–C6 on the feature branch.
-The PR contains all 6 commits.
+**Phase 2 — branch surgery (S6.16–S6.18):** after `/resume` inside the DevContainer,
+cherry-pick C1–C4 onto the feature branch, keep `main` unchanged, switch to worktree.\
+**Phase 3 — inside DevContainer, from worktree (S7–S8):** commit C5–C6 on the feature
+branch. The PR contains all 6 commits.
 
-`main` is **not** reset after cherry-pick. The duplicate C1–C4 commits on `main` are
-identical in content to the cherry-picked ones on the feature branch. After squash
-merge, `/adx:post-merge` runs `gt sync` which rebases `main` — no conflicts because
-the content is identical. This eliminates the cleanup step and keeps hooks functional
-on `main` throughout the process.
+`main` is **not** reset during branch surgery. C1–C4 stay on `main` so that git hooks
+(commit-msg, pre-commit, post-checkout) remain functional throughout development.
+The reset happens later, at S10.9 (immediately before `/adx:submit-pr`), once all
+commits and hook testing are complete. This allows `gt sync` to work because local
+and remote `main` are back in sync.
 
 The S2 worktree creation is used **only to test** the post-checkout hook. No commits are made
 from the worktree until Phase 2 completes.
@@ -266,7 +266,8 @@ IMPORTANT: Enter plan mode before start orchestrating the choreography below.
 | 10.6 | SDLC | Sonnet 200k | Iterate plan with user until approved | S10.5 |
 | 10.7 | SDLC | Sonnet 200k | Post approved plan as issue comment: `gh issue comment 1 --body "..."` | S10.6 |
 | 10.8 | SDLC | Sonnet 200k | **STOP GATE** — verify plan comment exists: `gh issue view 1 --comments` | S10.7 |
-| 11 | PR | Sonnet 200k | `/adx:submit-pr` | S10.8 |
+| 10.9 | Main cleanup | Haiku | Reset local `main` to match remote: `git -C <main-root> reset --hard origin/main` — hooks no longer needed, enables `gt sync` | S10.8 |
+| 11 | PR | Sonnet 200k | `/adx:submit-pr` | S10.9 |
 | 11.1 | PR | Sonnet 200k | `gt sync` — pull latest from origin | S11 |
 | 11.2 | PR | Sonnet 200k | `gt restack` if branch is stacked | S11.1 |
 | 11.3 | PR | Sonnet 200k | `gt submit` — push branch and create/update PR | S11.2 |
@@ -462,9 +463,8 @@ the worktree directory (`.worktrees/chore/1-bootstrap-choreography`) — see the
 #### S6.16–S6.18 — Branch surgery
 
 After `/resume` inside the DevContainer and all S6 ACs pass, cherry-pick C1–C4 onto the feature
-branch. Do **not** reset `main` — keep C1–C4 on both branches. After squash merge,
-`/adx:post-merge` runs `gt sync` which rebases `main` cleanly because the overlapping commits
-have identical content.
+branch. Do **not** reset `main` here — keep C1–C4 on both branches so hooks remain functional
+during development. `main` is reset later at S10.9, immediately before `/adx:submit-pr`.
 
 **Prerequisites**: C1–C4 are on `main` (`git log --oneline` shows 4 commits above the initial
 commit). DevContainer is running and all tools verified.
